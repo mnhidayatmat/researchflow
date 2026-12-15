@@ -46,7 +46,7 @@
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-medium text-primary dark:text-dark-primary truncate group-hover:text-accent">{{ $report->title }}</p>
                                 <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 truncate">
-                                    {{ $report->type_label }} · {{ $report->created_at->format('j M Y') }}
+                                    {{ $report->type_label }} · {{ $report->submitted_at ? 'Submitted ' . $report->submitted_at->format('j M Y') : 'Edited ' . $report->updated_at->diffForHumans() }}
                                     @if($report->period_start && $report->period_end)
                                         <span class="hidden sm:inline"> · {{ $report->period_start->format('j M') }} – {{ $report->period_end->format('j M') }}</span>
                                     @endif

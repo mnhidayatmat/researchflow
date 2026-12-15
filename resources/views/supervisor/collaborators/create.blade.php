@@ -1,6 +1,14 @@
 <x-layouts.app title="New Collaborator">
     <x-slot:header>New Collaborator</x-slot:header>
 
+    <div class="mb-6">
+        <a href="{{ route('supervisor.collaborators.index') }}" class="press inline-flex items-center gap-1 text-sm text-accent dark:text-dark-accent hover:text-amber-700 -ml-1 px-1 py-1 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Collaborators
+        </a>
+        <h1 class="mt-2 text-2xl font-semibold text-primary dark:text-dark-primary">New collaborator</h1>
+    </div>
+
     <form method="POST" action="{{ route('supervisor.collaborators.store') }}">
         @csrf
         @include('supervisor.collaborators._form', ['submitLabel' => 'Create Collaborator'])

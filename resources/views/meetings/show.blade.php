@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="grid lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div class="lg:col-span-2 space-y-5">
                 @if($meeting->agenda)
                     <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 sm:p-6">

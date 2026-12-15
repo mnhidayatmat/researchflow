@@ -75,7 +75,7 @@
             </section>
         @endif
 
-        <div class="grid lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <article class="lg:col-span-2 bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border">
                 @foreach($sections as $heading => $body)
                     <section class="p-5 sm:p-7">

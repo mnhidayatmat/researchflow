@@ -68,7 +68,7 @@
                                 <div class="flex-1 min-w-0">
                                     <p class="text-sm font-medium text-primary dark:text-dark-primary truncate group-hover:text-accent">{{ $report->title }}</p>
                                     <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 truncate">
-                                        {{ $report->type_label }} · {{ \Carbon\Carbon::parse($report->created_at)->format('j M Y') }}
+                                        {{ $report->type_label }} · {{ $report->submitted_at ? 'Submitted ' . \Carbon\Carbon::parse($report->submitted_at)->format('j M Y') : 'Edited ' . \Carbon\Carbon::parse($report->updated_at)->diffForHumans() }}
                                         @if(($report->revisions_count ?? 0) > 0)
                                             · {{ $report->revisions_count }} {{ \Illuminate\Support\Str::plural('revision', $report->revisions_count) }}
                                         @endif

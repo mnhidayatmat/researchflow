@@ -11,7 +11,10 @@
     <div class="max-w-5xl">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5">
             <div class="min-w-0">
-                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">{{ $currentFolder?->name ?? 'Research Vault' }}</h2>
+                <h1 class="text-2xl font-semibold text-primary dark:text-dark-primary truncate">{{ $currentFolder?->name ?? 'Research Vault' }}</h1>
+                @if(empty($breadcrumbs))
+                    <p class="text-sm text-secondary dark:text-dark-secondary mt-1">{{ $student->user->name }} · drafts, data and figures, with version history</p>
+                @else
                 <nav class="flex flex-wrap items-center gap-1 text-xs text-secondary dark:text-dark-secondary mt-1" aria-label="Folder path">
                     <a href="{{ route('files.index', $student) }}" class="hover:text-accent {{ empty($breadcrumbs) ? 'text-primary dark:text-dark-primary font-medium' : '' }}">Vault</a>
                     @foreach($breadcrumbs as $crumb)
@@ -19,6 +22,7 @@
                         <a href="{{ route('files.index', [$student, 'folder' => $crumb->id]) }}" class="hover:text-accent {{ $loop->last ? 'text-primary dark:text-dark-primary font-medium' : '' }}">{{ $crumb->name }}</a>
                     @endforeach
                 </nav>
+                @endif
             </div>
 
             <div class="flex items-center gap-2">
@@ -42,12 +46,12 @@
                 @foreach($folders as $folder)
                     <div class="group relative bg-card dark:bg-dark-card border border-border dark:border-dark-border rounded-2xl hover:border-accent/30 hover:shadow-soft transition-all">
                         <a href="{{ route('files.index', [$student, 'folder' => $folder->id]) }}" class="press flex items-center gap-3 p-4 pr-11 rounded-2xl">
-                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent/20 to-accent/10 flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5 text-accent" fill="currentColor" viewBox="0 0 24 24" opacity=".85"><path d="M3 7a2 2 0 012-2h4.586a1 1 0 01.707.293L12 7h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+                            <div class="w-10 h-10 rounded-xl bg-accent/10 dark:bg-dark-accent/15 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5 text-accent dark:text-dark-accent" fill="currentColor" viewBox="0 0 24 24" opacity=".85"><path d="M3 7a2 2 0 012-2h4.586a1 1 0 01.707.293L12 7h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
                             </div>
                             <div class="min-w-0">
                                 <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $folder->name }}</p>
-                                @if($folder->category)
+                                @if($folder->category && strcasecmp($folderCategories[$folder->category] ?? $folder->category, $folder->name) !== 0)
                                     <p class="text-[11px] text-secondary dark:text-dark-secondary mt-0.5">{{ $folderCategories[$folder->category] ?? ucfirst($folder->category) }}</p>
                                 @endif
                             </div>
@@ -104,8 +108,8 @@
                         <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-accent/15 to-accent/5 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
                             <svg class="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                         </div>
-                        <h3 class="text-base font-semibold text-primary dark:text-dark-primary mb-1">No files {{ $currentFolder ? 'in this folder' : 'yet' }}</h3>
-                        <p class="text-sm text-secondary dark:text-dark-secondary max-w-sm">Upload drafts, data and figures here. New uploads of the same file keep earlier versions.</p>
+                        <h3 class="text-base font-semibold text-primary dark:text-dark-primary mb-1">{{ $currentFolder ? 'No files in this folder' : ($folders->count() ? 'No files outside folders' : 'No files yet') }}</h3>
+                        <p class="text-sm text-secondary dark:text-dark-secondary max-w-sm">{{ ! $currentFolder && $folders->count() ? 'Open a folder above to see its files, or upload here.' : 'Upload drafts, data and figures here. New uploads of the same file keep earlier versions.' }}</p>
                         <span class="mt-5 inline-flex items-center min-h-[44px] px-5 rounded-xl text-sm font-semibold bg-accent text-white">Upload a file</span>
                     </button>
                 @endforelse

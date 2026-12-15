@@ -87,8 +87,8 @@
             @endforeach
         </section>
 
-        <div class="grid lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6 min-w-0">
                 {{-- Up next --}}
                 <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
                     <header class="flex items-center justify-between px-5 sm:px-6 py-4">
@@ -166,7 +166,7 @@
                 </section>
             </div>
 
-            <div class="space-y-6">
+            <div class="space-y-6 min-w-0">
                 {{-- Meetings --}}
                 <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
                     <header class="flex items-center justify-between px-5 py-4">

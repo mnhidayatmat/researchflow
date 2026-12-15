@@ -1,149 +1,131 @@
 <x-layouts.app title="Storage Authentication">
-    <x-slot:header>Storage Authentication</x-slot:header>
+    <x-slot:header>Storage</x-slot:header>
 
     @php
         $updateRoute = $role === 'admin' ? route('admin.settings.storage.update') : route('supervisor.storage.update');
         $testRoute = $role === 'admin' ? route('admin.settings.storage.test') : route('supervisor.storage.test');
+        $currentDisk = old('storage_disk', $profile->storage_disk);
     @endphp
 
-    <div class="max-w-4xl space-y-6" x-data="storageAuth()">
+    <div class="max-w-2xl mx-auto" x-data="storageAuth()">
+        <div class="mb-6">
+            <h1 class="text-2xl font-semibold text-primary dark:text-dark-primary">Storage</h1>
+            <p class="text-sm text-secondary dark:text-dark-secondary mt-1">Choose where your students' report attachments and files are saved.</p>
+        </div>
+
         @if ($errors->has('google_drive'))
-            <div class="rounded-xl border border-danger/20 bg-danger-light px-4 py-3 text-sm text-danger">
+            <div class="mb-6 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger dark:text-dark-danger">
                 {{ $errors->first('google_drive') }}
             </div>
         @endif
 
-        <div class="space-y-2">
-            <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Personal Storage Profile</h2>
-            <p class="text-xs text-secondary dark:text-dark-secondary">
-                Choose where report attachments are stored. Google Drive now uses a normal sign-in and consent flow instead of manual OAuth token setup.
-            </p>
-        </div>
-
-        <x-card class="space-y-6">
-            <div class="rounded-2xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface p-5">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div class="space-y-2">
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-semibold text-primary dark:text-dark-primary">Google Drive Connection</h3>
-                            @if ($isGoogleConnected)
-                                <span class="rounded-full bg-success-light px-2.5 py-1 text-[11px] font-medium text-success">Connected</span>
+        <section class="mb-8">
+            <h2 class="section-label">Google Drive</h2>
+            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border">
+                <div class="flex items-center gap-4 px-5 py-4">
+                    <div class="w-10 h-10 rounded-xl bg-surface dark:bg-dark-surface flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0F9D58" d="M8.6 3h6.8l6.6 11.4-3.4 5.9z" opacity=".9"/><path fill="#4285F4" d="M2 14.4 5.4 20.3h13.2l-3.4-5.9z"/><path fill="#F4B400" d="M8.6 3 2 14.4l3.4 5.9L12 8.9z"/></svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-primary dark:text-dark-primary">Google account</p>
+                        <p class="text-xs mt-0.5 {{ $isGoogleConnected ? 'text-success dark:text-dark-success' : 'text-secondary dark:text-dark-secondary' }}">
+                            @if (! $hasGoogleOAuthConfig)
+                                Not available — Google sign-in hasn't been set up on this server
+                            @elseif ($isGoogleConnected)
+                                Connected
                             @else
-                                <span class="rounded-full bg-warning-light px-2.5 py-1 text-[11px] font-medium text-warning">Not Connected</span>
+                                Not connected
                             @endif
-                        </div>
-
-                        @if ($hasGoogleOAuthConfig)
-                            <p class="text-xs text-secondary dark:text-dark-secondary">
-                                Sign in with your Google account and authorize access. The app stores only your refresh token and optional folder ID.
-                            </p>
+                        </p>
+                    </div>
+                    @if ($hasGoogleOAuthConfig)
+                        @if ($isGoogleConnected)
+                            <form method="POST" action="{{ route('storage.google.disconnect') }}" onsubmit="return confirm('Disconnect Google Drive? New uploads will be saved on the server until you reconnect.')">
+                                @csrf
+                                <button type="submit" class="press px-4 py-2 rounded-full text-sm font-medium text-danger dark:text-dark-danger hover:bg-danger/10">Disconnect</button>
+                            </form>
                         @else
-                            <p class="text-xs text-danger">
-                                Google Drive OAuth is not configured yet. Add `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` in the application environment first.
-                            </p>
+                            <a href="{{ route('storage.google.connect') }}" class="press inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold text-white bg-accent hover:bg-amber-700">Connect</a>
                         @endif
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-3">
-                        @if ($hasGoogleOAuthConfig)
-                            @if ($isGoogleConnected)
-                                <form method="POST" action="{{ route('storage.google.disconnect') }}">
-                                    @csrf
-                                    <button type="submit" class="rounded-xl border border-border dark:border-dark-border px-4 py-2.5 text-sm text-secondary dark:text-dark-secondary transition-all hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary">
-                                        Disconnect Google
-                                    </button>
-                                </form>
-                            @else
-                                <a href="{{ route('storage.google.connect') }}" class="inline-flex items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90">
-                                    Connect Google Drive
-                                </a>
-                            @endif
-                        @endif
-
-                        <button type="button"
-                                @click="testConnection('{{ $testRoute }}')"
-                                class="rounded-xl border border-border dark:border-dark-border px-4 py-2.5 text-sm text-secondary dark:text-dark-secondary transition-all hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary">
-                            Test Connection
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <form method="POST" action="{{ $updateRoute }}" class="space-y-5">
-                @csrf
-
-                <div>
-                    <label class="mb-2 block text-xs font-medium text-secondary dark:text-dark-secondary">Storage Destination</label>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-border dark:border-dark-border p-4">
-                            <input type="radio" name="storage_disk" value="local" class="mt-1" {{ old('storage_disk', $profile->storage_disk) === 'local' ? 'checked' : '' }}>
-                            <div>
-                                <p class="text-sm font-medium text-primary dark:text-dark-primary">Local</p>
-                                <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Store report attachments on the application server.</p>
-                            </div>
-                        </label>
-                        <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-border dark:border-dark-border p-4">
-                            <input type="radio" name="storage_disk" value="google_drive" class="mt-1" {{ old('storage_disk', $profile->storage_disk) === 'google_drive' ? 'checked' : '' }} {{ !$isGoogleConnected ? 'disabled' : '' }}>
-                            <div>
-                                <p class="text-sm font-medium text-primary dark:text-dark-primary">Google Drive</p>
-                                <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Store report attachments in your own Google Drive space after account authorization.</p>
-                            </div>
-                        </label>
-                    </div>
-                    @error('storage_disk')
-                        <p class="mt-2 text-xs text-danger">{{ $message }}</p>
-                    @enderror
-                    @if (!$isGoogleConnected)
-                        <p class="mt-2 text-xs text-secondary dark:text-dark-secondary">Google Drive becomes selectable after you connect your account.</p>
                     @endif
                 </div>
-
-                <div>
-                    <label class="mb-1.5 block text-xs font-medium text-secondary dark:text-dark-secondary">Root Folder ID</label>
-                    <input type="text"
-                           name="google_drive_folder_id"
-                           value="{{ old('google_drive_folder_id', $profile->google_drive_folder_id) }}"
-                           placeholder="Optional: defaults to Drive root"
-                           class="w-full rounded-xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface px-4 py-3 text-sm text-primary dark:text-dark-primary">
-                    <p class="mt-2 text-xs text-secondary dark:text-dark-secondary">
-                        Optional. Leave blank to store files under your Google Drive root. If provided, ResearchFlow creates its own subfolders inside that folder.
-                    </p>
-                    <div class="mt-3 rounded-2xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface px-4 py-3 text-xs text-secondary dark:text-dark-secondary space-y-2">
-                        <p class="font-medium text-primary dark:text-dark-primary">How to find your Root Folder ID</p>
-                        <p>1. Open Google Drive and create or open the folder you want to use.</p>
-                        <p>2. Look at the browser URL. Example:</p>
-                        <p class="rounded-lg bg-white dark:bg-dark-card px-3 py-2 font-mono text-[11px] text-primary dark:text-dark-primary break-all">
-                            https://drive.google.com/drive/folders/1AbCdEfGhIJkLmNoPqRsTuVwXyZ123456
-                        </p>
-                        <p>3. Copy only the last part after `/folders/`:</p>
-                        <p class="rounded-lg bg-white dark:bg-dark-card px-3 py-2 font-mono text-[11px] text-primary dark:text-dark-primary break-all">
-                            1AbCdEfGhIJkLmNoPqRsTuVwXyZ123456
-                        </p>
-                        <p>4. Paste that value into this field. Do not paste the full Google Drive URL.</p>
-                        <p>If left blank, uploads will be stored directly under your Google Drive root.</p>
-                    </div>
-                    @error('google_drive_folder_id')
-                        <p class="mt-2 text-xs text-danger">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="rounded-2xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface p-4 text-xs text-secondary dark:text-dark-secondary space-y-2">
-                    <p class="font-medium text-primary dark:text-dark-primary">How it works</p>
-                    <p>1. Click `Connect Google Drive` and sign in with your Google account.</p>
-                    <p>2. Grant Drive access to the app.</p>
-                    <p>3. Choose `Google Drive` as your storage destination.</p>
-                    <p>4. Uploads will be organized automatically by supervisor and student.</p>
-                </div>
-
-                <div class="flex justify-end">
-                    <x-button type="submit" variant="accent">Save Storage Preferences</x-button>
-                </div>
-            </form>
-
-            <div x-show="message" x-cloak class="rounded-xl px-4 py-3 text-sm" :class="success ? 'bg-success-light text-success' : 'bg-danger-light text-danger'">
+                <button type="button" @click="testConnection('{{ $testRoute }}')" :disabled="testing"
+                        class="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-sm text-accent dark:text-dark-accent hover:bg-surface dark:hover:bg-dark-surface rounded-b-2xl disabled:opacity-60">
+                    <span x-text="testing ? 'Testing…' : 'Test connection'">Test connection</span>
+                    <svg class="w-4 h-4 text-tertiary dark:text-dark-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+            <div x-show="message" x-cloak x-transition.opacity class="section-note" :class="success ? '!text-success' : '!text-danger'">
                 <span x-text="message"></span>
             </div>
-        </x-card>
+        </section>
+
+        <form method="POST" action="{{ $updateRoute }}" x-data="{ disk: @js($currentDisk) }">
+            @csrf
+
+            <section class="mb-8">
+                <h2 class="section-label">Save files to</h2>
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border overflow-hidden">
+                    <label class="flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-surface dark:hover:bg-dark-surface">
+                        <input type="radio" name="storage_disk" value="local" x-model="disk" class="sr-only">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-primary dark:text-dark-primary">This server</p>
+                            <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Files stay on ResearchFlow's own storage.</p>
+                        </div>
+                        <svg x-show="disk === 'local'" class="w-5 h-5 text-accent dark:text-dark-accent shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </label>
+                    <label class="flex items-center gap-4 px-5 py-4 {{ $isGoogleConnected ? 'cursor-pointer hover:bg-surface dark:hover:bg-dark-surface' : 'opacity-50 cursor-not-allowed' }}">
+                        <input type="radio" name="storage_disk" value="google_drive" x-model="disk" class="sr-only" {{ ! $isGoogleConnected ? 'disabled' : '' }}>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-primary dark:text-dark-primary">My Google Drive</p>
+                            <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Organised into folders by student, in your own Drive.</p>
+                        </div>
+                        <svg x-show="disk === 'google_drive'" x-cloak class="w-5 h-5 text-accent dark:text-dark-accent shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </label>
+                </div>
+                @error('storage_disk')
+                    <p class="section-note !text-danger">{{ $message }}</p>
+                @enderror
+                @if (! $isGoogleConnected)
+                    <p class="section-note">Connect your Google account above to choose Google Drive.</p>
+                @endif
+            </section>
+
+            <section class="mb-8">
+                <h2 class="section-label">Drive folder</h2>
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-4">
+                    <label for="google_drive_folder_id" class="sr-only">Drive folder ID</label>
+                    <input type="text" id="google_drive_folder_id" name="google_drive_folder_id"
+                           value="{{ old('google_drive_folder_id', $profile->google_drive_folder_id) }}"
+                           placeholder="Folder ID (optional)"
+                           autocomplete="off" spellcheck="false"
+                           class="field font-mono !text-[13px]">
+                </div>
+                @error('google_drive_folder_id')
+                    <p class="section-note !text-danger">{{ $message }}</p>
+                @enderror
+                <p class="section-note">Leave blank to use the top level of your Drive. ResearchFlow creates its own subfolders inside whichever folder you choose.</p>
+                <details class="mt-3 px-1 group">
+                    <summary class="list-none cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-accent dark:text-dark-accent">
+                        <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        Where do I find the folder ID?
+                    </summary>
+                    <ol class="mt-3 space-y-2 text-xs leading-relaxed text-secondary dark:text-dark-secondary list-decimal pl-5">
+                        <li>Open the folder in Google Drive.</li>
+                        <li>Copy the last part of the address bar, after <span class="font-mono">/folders/</span>.<br>
+                            <span class="font-mono text-[11px] text-tertiary dark:text-dark-tertiary break-all">drive.google.com/drive/folders/<span class="text-primary dark:text-dark-primary font-semibold">1AbCdEfGhIJkLmNoPqRs</span></span>
+                        </li>
+                        <li>Paste only that ID here, not the whole link.</li>
+                    </ol>
+                </details>
+            </section>
+
+            <div class="action-bar">
+                <div class="glass flex items-center justify-end gap-2 rounded-2xl border border-border/60 dark:border-dark-border/60 p-2 shadow-soft">
+                    <button type="submit" class="press px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-accent hover:bg-amber-700">Save</button>
+                </div>
+            </div>
+        </form>
     </div>
 
     @push('scripts')
@@ -152,8 +134,10 @@
             return {
                 message: '',
                 success: false,
+                testing: false,
                 async testConnection(url) {
                     this.message = '';
+                    this.testing = true;
                     try {
                         const response = await axios.post(url);
                         this.success = true;
@@ -161,6 +145,8 @@
                     } catch (error) {
                         this.success = false;
                         this.message = error.response?.data?.message || 'Connection test failed.';
+                    } finally {
+                        this.testing = false;
                     }
                 }
             };

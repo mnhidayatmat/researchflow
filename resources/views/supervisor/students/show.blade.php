@@ -59,7 +59,7 @@
             @endforeach
         </nav>
 
-        <div class="grid lg:grid-cols-3 gap-8 lg:gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
             {{-- Left column --}}
             <div class="space-y-8">
                 <section>

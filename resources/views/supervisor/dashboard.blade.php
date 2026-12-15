@@ -3,7 +3,9 @@
     @php
         $hour = now()->hour;
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
-        $firstName = explode(' ', trim(auth()->user()->name))[0];
+        $nameParts = preg_split('/\s+/', trim(auth()->user()->name));
+        $nameParts = array_values(array_filter($nameParts, fn ($p) => ! preg_match('/^(dr|prof|assoc|associate|ir|ts|mr|mrs|ms|madam|puan|encik|professor)\.?$/i', $p)));
+        $firstName = $nameParts[0] ?? auth()->user()->name;
         $attention = $stats['pending_reviews'] + $stats['tasks_waiting_review'] + $pendingApprovals->count();
     @endphp
 
@@ -89,7 +91,7 @@
         </section>
         @endif
 
-        <div class="grid lg:grid-cols-3 gap-8 lg:gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
             {{-- Students --}}
             <section class="lg:col-span-2">
                 <div class="flex items-center justify-between">

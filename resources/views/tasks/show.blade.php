@@ -1,167 +1,196 @@
 <x-layouts.app title="{{ $task->title }}">
     <x-slot:header>Task Detail</x-slot:header>
 
-    <div class="max-w-3xl"
+    @php
+        $priorityTone = match ($task->priority) {
+            'urgent' => 'text-danger dark:text-dark-danger',
+            'high' => 'text-warning dark:text-dark-warning',
+            'medium' => 'text-info dark:text-dark-info',
+            default => 'text-secondary dark:text-dark-secondary',
+        };
+        $isOverdue = $task->due_date && $task->status !== 'completed' && $task->due_date->isPast() && ! $task->due_date->isToday();
+    @endphp
+
+    <div class="max-w-5xl mx-auto"
          x-data="taskShow({
              taskId: {{ $task->id }},
              initialProgress: {{ (int) $task->progress }},
              initialStatus: '{{ $task->status }}',
          })">
-        {{-- Header --}}
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-5 sm:mb-6">
+        <a href="{{ route('tasks.index', $student) }}" class="press inline-flex items-center gap-1 text-sm text-accent dark:text-dark-accent hover:text-amber-700 -ml-1 px-1 py-1 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Tasks
+        </a>
+
+        <div class="flex items-start justify-between gap-4 mt-3 mb-6">
             <div class="min-w-0">
-                <h2 class="text-base sm:text-lg font-semibold text-primary dark:text-dark-primary">{{ $task->title }}</h2>
-                <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Created {{ $task->created_at->diffForHumans() }} @if($task->assignedBy) by {{ $task->assignedBy->name }} @endif</p>
+                <h1 class="text-2xl font-semibold text-primary dark:text-dark-primary break-words">{{ $task->title }}</h1>
+                <p class="text-sm text-secondary dark:text-dark-secondary mt-1">
+                    {{ $student->user->name }} · Created {{ $task->created_at->diffForHumans() }}@if($task->assignedBy) by {{ $task->assignedBy->name }}@endif
+                </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <x-button href="{{ route('tasks.edit', [$student, $task]) }}" variant="secondary" size="sm" class="flex-1 justify-center sm:flex-none">Edit</x-button>
-                <form method="POST" action="{{ route('tasks.destroy', [$student, $task]) }}" onsubmit="return confirm('Delete this task?')" class="flex-1 sm:flex-none">
-                    @csrf @method('DELETE')
-                    <x-button type="submit" variant="ghost" size="sm" class="text-red-500 hover:text-red-700 w-full justify-center sm:w-auto">Delete</x-button>
-                </form>
-            </div>
+            <a href="{{ route('tasks.edit', [$student, $task]) }}" class="press shrink-0 inline-flex items-center px-4 py-2 rounded-full text-sm font-medium bg-surface dark:bg-dark-surface text-primary dark:text-dark-primary border border-border dark:border-dark-border hover:bg-border-light dark:hover:bg-dark-border">Edit</a>
         </div>
 
-        <div class="grid lg:grid-cols-3 gap-4 sm:gap-6">
-            <div class="lg:col-span-2 space-y-4 sm:space-y-5">
-                {{-- Apple-style progress card (inline edit) --}}
-                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <p class="text-xs font-medium text-secondary dark:text-dark-secondary uppercase tracking-wide">Progress</p>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <span class="text-3xl sm:text-4xl font-bold text-primary dark:text-dark-primary tabular-nums" x-text="progress + '%'"></span>
-                                <span x-show="saving" x-cloak class="text-xs text-tertiary animate-pulse">Saving…</span>
-                                <span x-show="justSaved" x-cloak x-transition.opacity.duration.500ms class="text-xs text-success inline-flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
-                                    Saved
-                                </span>
-                            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div class="lg:col-span-2 space-y-6 min-w-0">
+                <section>
+                    <h2 class="section-label">Progress</h2>
+                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 sm:p-6">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-4xl font-semibold text-primary dark:text-dark-primary tabular-nums" x-text="progress + '%'"></span>
+                            <span x-show="saving" x-cloak class="text-xs text-tertiary">Saving…</span>
+                            <span x-show="justSaved" x-cloak x-transition.opacity.duration.500ms class="text-xs text-success inline-flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                Saved
+                            </span>
                         </div>
-                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-colors duration-300"
-                             :class="progress === 100 ? 'bg-gradient-to-br from-success/25 to-success/10' : (progress >= 50 ? 'bg-gradient-to-br from-accent/25 to-accent/10' : 'bg-gradient-to-br from-info/20 to-info/5')">
-                            <svg class="w-7 h-7 transition-colors duration-300"
-                                 :class="progress === 100 ? 'text-success' : (progress >= 50 ? 'text-accent' : 'text-info')"
-                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                      :d="progress === 100 ? 'M5 13l4 4L19 7' : 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'"/>
-                            </svg>
-                        </div>
-                    </div>
 
-                    {{-- iOS-style slider --}}
-                    <input type="range" min="0" max="100" step="5" x-model.number="progress"
-                           @input="onSlide()" @change="commit()"
-                           class="apple-slider w-full"
-                           :style="`--pct: ${progress}%`">
+                        <input type="range" min="0" max="100" step="5" x-model.number="progress"
+                               @input="onSlide()" @change="commit()"
+                               aria-label="Progress"
+                               class="apple-slider w-full mt-5"
+                               :style="`--pct: ${progress}%`">
 
-                    {{-- Quick chips --}}
-                    <div class="mt-4 grid grid-cols-5 gap-2">
-                        <template x-for="step in [0, 25, 50, 75, 100]" :key="step">
-                            <button @click="setProgress(step)" type="button"
-                                    class="py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95"
-                                    :class="progress === step
-                                        ? 'bg-primary text-white border-primary dark:bg-dark-primary dark:text-dark-card dark:border-dark-primary'
-                                        : 'bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary border-border dark:border-dark-border hover:border-accent/40 hover:text-accent'"
-                                    x-text="step + '%'"></button>
-                        </template>
-                    </div>
-
-                    {{-- Status segmented control + Mark Done --}}
-                    <div class="mt-5 pt-5 border-t border-border dark:border-dark-border">
-                        <p class="text-xs font-medium text-secondary dark:text-dark-secondary uppercase tracking-wide mb-2">Status</p>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <template x-for="opt in statusOptions" :key="opt.value">
-                                <button @click="setStatus(opt.value)" type="button"
-                                        class="px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 inline-flex items-center gap-1.5"
-                                        :class="status === opt.value
-                                            ? opt.active
-                                            : 'bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary border-border dark:border-dark-border hover:text-primary dark:hover:text-dark-primary'">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="opt.dot"></span>
-                                    <span x-text="opt.label"></span>
-                                </button>
+                        <div class="seg w-full mt-4">
+                            <template x-for="step in [0, 25, 50, 75, 100]" :key="step">
+                                <button @click="setProgress(step)" type="button" class="flex-1 tabular-nums"
+                                        :aria-selected="progress === step ? 'true' : 'false'"
+                                        x-text="step + '%'"></button>
                             </template>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <x-card title="Description">
-                    <div class="text-sm text-secondary dark:text-dark-secondary leading-relaxed">
-                        {!! nl2br(e($task->description ?? 'No description.')) !!}
+                <section>
+                    <h2 class="section-label">Status</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="opt in statusOptions" :key="opt.value">
+                            <button @click="setStatus(opt.value)" type="button"
+                                    class="press chip"
+                                    :class="status === opt.value ? 'is-active' : ''"
+                                    :aria-pressed="status === opt.value ? 'true' : 'false'">
+                                <span class="w-1.5 h-1.5 rounded-full" :class="opt.dot"></span>
+                                <span x-text="opt.label"></span>
+                            </button>
+                        </template>
                     </div>
-                </x-card>
+                </section>
+
+                <section>
+                    <h2 class="section-label">Description</h2>
+                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 sm:p-6">
+                        @if(filled($task->description))
+                            <div class="text-[15px] leading-7 text-primary dark:text-dark-primary whitespace-pre-wrap break-words">{{ $task->description }}</div>
+                        @else
+                            <p class="text-sm text-tertiary dark:text-dark-tertiary">No description. <a href="{{ route('tasks.edit', [$student, $task]) }}" class="text-accent dark:text-dark-accent hover:text-amber-700">Add one</a></p>
+                        @endif
+                    </div>
+                </section>
 
                 @if($task->subtasks->count())
-                    <x-card title="Subtasks">
-                        @foreach($task->subtasks as $sub)
-                            <div class="flex items-center justify-between gap-3 py-2.5 {{ !$loop->last ? 'border-b border-border dark:border-dark-border' : '' }}">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <div class="w-2 h-2 rounded-full shrink-0 {{ $sub->status === 'completed' ? 'bg-green-500' : 'bg-gray-300 dark:bg-dark-border' }}"></div>
-                                    <span class="text-sm truncate {{ $sub->status === 'completed' ? 'line-through text-secondary dark:text-dark-secondary' : 'text-primary dark:text-dark-primary' }}">{{ $sub->title }}</span>
-                                </div>
-                                <x-status-badge :status="$sub->status" size="sm" />
-                            </div>
-                        @endforeach
-                    </x-card>
+                    <section>
+                        <div class="flex items-baseline justify-between">
+                            <h2 class="section-label">Subtasks</h2>
+                            <span class="text-xs text-tertiary dark:text-dark-tertiary tabular-nums px-1 mb-2">{{ $task->subtasks->where('status', 'completed')->count() }} of {{ $task->subtasks->count() }}</span>
+                        </div>
+                        <ul class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border overflow-hidden">
+                            @foreach($task->subtasks as $sub)
+                                <li>
+                                    <a href="{{ route('tasks.show', [$student, $sub]) }}" class="flex items-center gap-3 px-5 py-3.5 min-h-[52px] hover:bg-surface dark:hover:bg-dark-surface group">
+                                        @if($sub->status === 'completed')
+                                            <span class="w-5 h-5 rounded-full bg-success flex items-center justify-center shrink-0"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg></span>
+                                        @else
+                                            <span class="w-5 h-5 rounded-full border-2 border-border dark:border-dark-border shrink-0"></span>
+                                        @endif
+                                        <span class="flex-1 min-w-0 text-sm truncate {{ $sub->status === 'completed' ? 'line-through text-tertiary dark:text-dark-tertiary' : 'text-primary dark:text-dark-primary' }}">{{ $sub->title }}</span>
+                                        <x-status-badge :status="$sub->status" size="sm" />
+                                        <svg class="w-4 h-4 text-tertiary dark:text-dark-tertiary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
                 @endif
 
                 @if($task->revisions->count())
-                    <x-card title="Revisions">
-                        @foreach($task->revisions as $rev)
-                            <div class="py-3 {{ !$loop->last ? 'border-b border-border dark:border-dark-border' : '' }}">
-                                <div class="flex items-center justify-between gap-2 mb-1">
-                                    <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $rev->requestedBy->name }}</p>
-                                    <x-status-badge :status="$rev->status" size="sm" />
-                                </div>
-                                <p class="text-sm text-secondary dark:text-dark-secondary">{{ $rev->description }}</p>
-                                @foreach($rev->comments as $comment)
-                                    <div class="ml-3 sm:ml-4 mt-2 pl-3 border-l-2 border-border dark:border-dark-border">
-                                        <p class="text-xs text-secondary dark:text-dark-secondary"><strong>{{ $comment->user->name }}</strong> · {{ $comment->created_at->diffForHumans() }}</p>
-                                        <p class="text-sm text-primary dark:text-dark-primary">{{ $comment->content }}</p>
+                    <section>
+                        <h2 class="section-label">Revisions</h2>
+                        <ul class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border">
+                            @foreach($task->revisions as $rev)
+                                <li class="px-5 py-4">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $rev->requestedBy->name }}</p>
+                                        <x-status-badge :status="$rev->status" size="sm" />
                                     </div>
-                                @endforeach
-                            </div>
-                        @endforeach
-                    </x-card>
+                                    <p class="text-sm text-secondary dark:text-dark-secondary mt-1">{{ $rev->description }}</p>
+                                    @foreach($rev->comments as $comment)
+                                        <div class="mt-3 pl-3 border-l-2 border-border-light dark:border-dark-border">
+                                            <p class="text-xs text-tertiary dark:text-dark-tertiary"><span class="font-medium text-secondary dark:text-dark-secondary">{{ $comment->user->name }}</span> · {{ $comment->created_at->diffForHumans() }}</p>
+                                            <p class="text-sm text-primary dark:text-dark-primary mt-0.5">{{ $comment->content }}</p>
+                                        </div>
+                                    @endforeach
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
                 @endif
             </div>
 
-            {{-- Sidebar --}}
-            <div class="space-y-4">
-                <x-card>
-                    <div class="space-y-3">
-                        <div>
-                            <p class="text-xs text-secondary dark:text-dark-secondary uppercase tracking-wide">Priority</p>
-                            <x-badge :color="match($task->priority) { 'urgent' => 'red', 'high' => 'orange', 'medium' => 'yellow', default => 'gray' }">{{ ucfirst($task->priority) }}</x-badge>
+            <div class="space-y-6 min-w-0">
+                <section>
+                    <h2 class="section-label">Details</h2>
+                    <dl class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border text-sm">
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                            <dt class="text-secondary dark:text-dark-secondary">Priority</dt>
+                            <dd class="font-medium {{ $priorityTone }}">{{ ucfirst($task->priority ?? 'medium') }}</dd>
                         </div>
                         @if($task->milestone)
-                            <div>
-                                <p class="text-xs text-secondary dark:text-dark-secondary uppercase tracking-wide">Milestone</p>
-                                <p class="text-sm text-primary dark:text-dark-primary">{{ $task->milestone->name }}</p>
+                            <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                                <dt class="text-secondary dark:text-dark-secondary">Milestone</dt>
+                                <dd class="text-primary dark:text-dark-primary text-right truncate">{{ $task->milestone->name }}</dd>
                             </div>
                         @endif
-                        @if($task->start_date)
-                            <div>
-                                <p class="text-xs text-secondary dark:text-dark-secondary uppercase tracking-wide">Start</p>
-                                <p class="text-sm text-primary dark:text-dark-primary">{{ $task->start_date->format('d M Y') }}</p>
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                            <dt class="text-secondary dark:text-dark-secondary">Start</dt>
+                            <dd class="text-primary dark:text-dark-primary tabular-nums">{{ $task->start_date?->format('j M Y') ?? '—' }}</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                            <dt class="text-secondary dark:text-dark-secondary">Due</dt>
+                            <dd class="tabular-nums text-right {{ $isOverdue ? 'text-danger dark:text-dark-danger font-medium' : 'text-primary dark:text-dark-primary' }}">
+                                {{ $task->due_date?->format('j M Y') ?? '—' }}
+                                @if($isOverdue)<span class="block text-xs font-normal">Overdue</span>@endif
+                            </dd>
+                        </div>
+                        @if($task->estimated_hours)
+                            <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                                <dt class="text-secondary dark:text-dark-secondary">Estimate</dt>
+                                <dd class="text-primary dark:text-dark-primary tabular-nums">{{ rtrim(rtrim(number_format($task->estimated_hours, 1), '0'), '.') }} h</dd>
                             </div>
                         @endif
-                        @if($task->due_date)
-                            <div>
-                                <p class="text-xs text-secondary dark:text-dark-secondary uppercase tracking-wide">Due</p>
-                                <p class="text-sm text-primary dark:text-dark-primary">{{ $task->due_date->format('d M Y') }}</p>
-                            </div>
-                        @endif
-                        @if($task->dependencies->count())
-                            <div>
-                                <p class="text-xs text-secondary dark:text-dark-secondary uppercase tracking-wide">Dependencies</p>
-                                @foreach($task->dependencies as $dep)
-                                    <a href="{{ route('tasks.show', [$student, $dep]) }}" class="text-xs text-accent hover:underline block">{{ $dep->title }}</a>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                </x-card>
+                    </dl>
+                </section>
+
+                @if($task->dependencies->count())
+                    <section>
+                        <h2 class="section-label">Depends on</h2>
+                        <ul class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border divide-y divide-border-light dark:divide-dark-border overflow-hidden">
+                            @foreach($task->dependencies as $dep)
+                                <li>
+                                    <a href="{{ route('tasks.show', [$student, $dep]) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-surface dark:hover:bg-dark-surface">
+                                        <span class="flex-1 min-w-0 text-sm text-primary dark:text-dark-primary truncate">{{ $dep->title }}</span>
+                                        <svg class="w-4 h-4 text-tertiary dark:text-dark-tertiary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
+                <form method="POST" action="{{ route('tasks.destroy', [$student, $task]) }}" onsubmit="return confirm('Delete this task? This cannot be undone.')">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="press w-full px-5 py-3 rounded-2xl text-sm font-medium text-danger dark:text-dark-danger bg-card dark:bg-dark-card border border-border dark:border-dark-border hover:bg-danger/5">Delete Task</button>
+                </form>
             </div>
         </div>
     </div>
@@ -232,6 +261,7 @@
                     debounceTimer: null,
                     savedTimer: null,
                     statusOptions: [
+                        { value: 'backlog', label: 'Backlog', dot: 'bg-tertiary', active: '' },
                         { value: 'planned', label: 'Planned', dot: 'bg-info', active: 'bg-info/15 text-info border-info/30' },
                         { value: 'in_progress', label: 'In Progress', dot: 'bg-warning', active: 'bg-warning/15 text-warning border-warning/30' },
                         { value: 'waiting_review', label: 'For Review', dot: 'bg-accent', active: 'bg-accent/15 text-accent border-accent/30' },

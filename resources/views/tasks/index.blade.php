@@ -568,7 +568,7 @@
                     id, status, progress,
                     open: false,
                     saving: false,
-                    statusLabel() { return KANBAN_COLUMNS[this.status]?.label ?? this.status.replace('_', ' '); },
+                    statusLabel() { const s = this.status.replace(/_/g, ' '); return KANBAN_COLUMNS[this.status]?.label ?? (s.charAt(0).toUpperCase() + s.slice(1)); },
                     statusDot() { return dots[this.status] ?? 'bg-tertiary'; },
                     async toggleDone() {
                         const prev = { status: this.status, progress: this.progress };

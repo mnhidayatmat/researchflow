@@ -198,7 +198,7 @@
                     <!-- Task Name -->
                     <div>
                         <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Task Name *</label>
-                        <input type="text" name="name" x-model="newTask.name" required
+                        <input type="text" name="title" x-model="newTask.title" required
                             placeholder="Enter task name..."
                             class="w-full px-3 py-2 text-sm text-primary dark:text-dark-primary bg-card dark:bg-dark-surface border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 dark:focus:ring-dark-accent/20 focus:border-accent dark:focus:border-dark-accent transition-all placeholder:text-tertiary dark:placeholder:text-dark-tertiary">
                     </div>
@@ -217,23 +217,47 @@
                         </div>
                     </div>
 
-                    <!-- Priority & Status -->
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Priority</label>
-                            <select name="priority" x-model="newTask.priority" class="w-full px-3 py-2 text-sm text-primary dark:text-dark-primary bg-card dark:bg-dark-surface border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 dark:focus:ring-dark-accent/20 focus:border-accent dark:focus:border-dark-accent transition-all">
-                                <option value="low">Low</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="high">High</option>
-                                <option value="urgent">Urgent</option>
-                            </select>
+                    <!-- Due date presets -->
+                    <div>
+                        <p class="text-[10px] text-tertiary mb-1.5 uppercase tracking-wide">Quick due date</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <template x-for="preset in datePresets" :key="preset.label">
+                                <button type="button" @click="applyDuePreset(preset)"
+                                        class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-border dark:border-dark-border bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary hover:border-accent/40 hover:text-accent transition-all active:scale-95"
+                                        x-text="preset.label"></button>
+                            </template>
                         </div>
-                        <div>
-                            <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Status</label>
-                            <select name="status" x-model="newTask.status" class="w-full px-3 py-2 text-sm text-primary dark:text-dark-primary bg-card dark:bg-dark-surface border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 dark:focus:ring-dark-accent/20 focus:border-accent dark:focus:border-dark-accent transition-all">
-                                <option value="planned" selected>Planned</option>
-                                <option value="in_progress">In Progress</option>
-                            </select>
+                    </div>
+
+                    <!-- Priority chips -->
+                    <div>
+                        <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Priority</label>
+                        <div class="grid grid-cols-4 gap-1 bg-surface dark:bg-dark-surface border border-border dark:border-dark-border rounded-lg p-1">
+                            <template x-for="opt in priorityOptions" :key="opt.value">
+                                <button type="button" @click="newTask.priority = opt.value"
+                                        class="px-2 py-1.5 rounded-md text-xs font-semibold transition-all active:scale-95"
+                                        :class="newTask.priority === opt.value
+                                            ? opt.active + ' shadow-sm'
+                                            : 'text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary'"
+                                        x-text="opt.label"></button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Status chips -->
+                    <div>
+                        <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Status</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" @click="newTask.status = 'planned'"
+                                    class="flex-1 px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 inline-flex items-center justify-center gap-1.5"
+                                    :class="newTask.status === 'planned' ? 'bg-info/15 text-info border-info/30' : 'bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary border-border dark:border-dark-border'">
+                                <span class="w-1.5 h-1.5 rounded-full bg-info"></span> Planned
+                            </button>
+                            <button type="button" @click="newTask.status = 'in_progress'"
+                                    class="flex-1 px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 inline-flex items-center justify-center gap-1.5"
+                                    :class="newTask.status === 'in_progress' ? 'bg-warning/15 text-warning border-warning/30' : 'bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary border-border dark:border-dark-border'">
+                                <span class="w-1.5 h-1.5 rounded-full bg-warning"></span> In Progress
+                            </button>
                         </div>
                     </div>
 
@@ -317,13 +341,48 @@
                     taskSubmitting: false,
                     taskError: '',
                     newTask: {
-                        name: '',
+                        title: '',
                         start_date: '',
                         due_date: '',
                         priority: 'medium',
                         status: 'planned',
                         description: '',
                         milestone_id: ''
+                    },
+                    priorityOptions: [
+                        { value: 'low',    label: 'Low',    active: 'bg-card dark:bg-dark-card text-secondary' },
+                        { value: 'medium', label: 'Medium', active: 'bg-card dark:bg-dark-card text-info' },
+                        { value: 'high',   label: 'High',   active: 'bg-card dark:bg-dark-card text-warning' },
+                        { value: 'urgent', label: 'Urgent', active: 'bg-card dark:bg-dark-card text-danger' },
+                    ],
+                    datePresets: [
+                        { label: 'Today',       days: 0 },
+                        { label: 'Tomorrow',    days: 1 },
+                        { label: 'In 3 days',   days: 3 },
+                        { label: 'Next week',   days: 7 },
+                        { label: 'In 2 weeks',  days: 14 },
+                        { label: 'In 1 month',  days: 30 },
+                        { label: 'End of month', endOfMonth: true },
+                    ],
+                    applyDuePreset(preset) {
+                        const d = new Date();
+                        let target;
+                        if (preset.endOfMonth) {
+                            target = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+                        } else {
+                            d.setDate(d.getDate() + (preset.days || 0));
+                            target = d;
+                        }
+                        const fmt = (x) => {
+                            const y = x.getFullYear();
+                            const m = String(x.getMonth() + 1).padStart(2, '0');
+                            const day = String(x.getDate()).padStart(2, '0');
+                            return `${y}-${m}-${day}`;
+                        };
+                        this.newTask.due_date = fmt(target);
+                        if (!this.newTask.start_date) {
+                            this.newTask.start_date = fmt(new Date());
+                        }
                     },
 
                     init() {
@@ -581,9 +640,9 @@
                             this.newTask.due_date = nextWeek.toISOString().split('T')[0];
                         }
 
-                        // Focus on name field after modal opens
+                        // Focus on title field after modal opens
                         this.$nextTick(() => {
-                            document.querySelector('input[name="name"]')?.focus();
+                            document.querySelector('input[name="title"]')?.focus();
                         });
                     },
 
@@ -595,7 +654,7 @@
 
                     resetTaskForm() {
                         this.newTask = {
-                            name: '',
+                            title: '',
                             start_date: '',
                             due_date: '',
                             priority: 'medium',

@@ -30,8 +30,9 @@ class ProgressReportController extends Controller
         $storageOwner = $this->resolveStorageOwner($student);
         $storageProfile = $storageOwner ? $this->storageService->profileFor($storageOwner) : null;
         $reportTypeOptions = ProgressReport::typeOptions();
+        $lastReport = $student->progressReports()->latest()->first();
 
-        return view('reports.create', compact('student', 'storageOwner', 'storageProfile', 'reportTypeOptions'));
+        return view('reports.create', compact('student', 'storageOwner', 'storageProfile', 'reportTypeOptions', 'lastReport'));
     }
 
     public function store(Request $request, Student $student)

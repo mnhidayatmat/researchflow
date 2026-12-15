@@ -8,9 +8,9 @@
             </svg>
         </div>
 
-        <h2 class="text-xl font-semibold text-primary dark:text-dark-primary mb-2">AI Assistant is a Pro Feature</h2>
-        <p class="text-sm text-secondary dark:text-dark-secondary mb-8 max-w-sm mx-auto">
-            Get access to the AI Assistant to help with your research, writing, analysis, and more. Upgrade to Pro to unlock this feature.
+        <h2 class="text-2xl font-semibold text-primary dark:text-dark-primary mb-2">AI Assistant is part of Pro</h2>
+        <p class="text-[15px] leading-relaxed text-secondary dark:text-dark-secondary mb-8 max-w-sm mx-auto">
+            A research partner for planning, writing and analysis, right inside ResearchFlow.
         </p>
 
         <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-6 mb-6 text-left">
@@ -33,7 +33,7 @@
                     'Document comparison & analysis',
                     'Context-aware research guidance',
                 ] as $feature)
-                <li class="flex items-center gap-2 text-sm text-primary dark:text-dark-primary">
+                <li class="flex items-center gap-2.5 text-sm text-primary dark:text-dark-primary">
                     <svg class="w-4 h-4 text-success shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
@@ -43,12 +43,12 @@
             </ul>
         </div>
 
-        <p class="text-xs text-secondary dark:text-dark-secondary">
-            Contact your administrator to upgrade your account to Pro.
+        <p class="text-sm text-secondary dark:text-dark-secondary">
+            To upgrade, ask your administrator to switch your account to Pro.
         </p>
 
         <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('student.dashboard') }}"
-           class="inline-flex items-center gap-1.5 mt-4 text-sm text-accent hover:text-amber-700 font-medium transition-colors">
+           class="press inline-flex items-center justify-center gap-1.5 mt-6 px-5 min-h-[44px] rounded-xl text-sm font-medium text-secondary dark:text-dark-secondary border border-border dark:border-dark-border hover:bg-surface dark:hover:bg-dark-surface hover:text-primary dark:hover:text-dark-primary">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>

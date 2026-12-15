@@ -2,377 +2,252 @@
     $statusLabels = [
         'planned' => 'Planned',
         'in_progress' => 'In Progress',
-        'waiting_review' => 'Review',
+        'waiting_review' => 'For Review',
         'revision' => 'Revision',
         'completed' => 'Completed',
     ];
+    $statusDots = [
+        'planned' => 'bg-info',
+        'in_progress' => 'bg-warning',
+        'waiting_review' => 'bg-accent',
+        'revision' => 'bg-purple-500',
+        'completed' => 'bg-success',
+        'backlog' => 'bg-tertiary',
+    ];
+    $priorityText = [
+        'urgent' => 'text-danger',
+        'high' => 'text-warning',
+        'medium' => 'text-info',
+        'low' => 'text-secondary dark:text-dark-secondary',
+    ];
     $activeTab = request()->get('tab', 'list');
+    $currentStatus = request()->get('status', 'all');
+    $currentSort = request()->get('sort', 'sort_order') . ':' . request()->get('order', 'asc');
+    $sortOptions = [
+        'sort_order:asc' => 'Manual order',
+        'due_date:asc' => 'Due soonest',
+        'due_date:desc' => 'Due latest',
+        'priority:desc' => 'Priority: high first',
+        'priority:asc' => 'Priority: low first',
+        'created_at:desc' => 'Newest first',
+        'created_at:asc' => 'Oldest first',
+    ];
 @endphp
 
 <x-layouts.app title="Tasks">
-    <x-slot:header>
-        <div class="flex min-w-0 items-center gap-2">
-            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-            </svg>
-            <span>Tasks</span>
-            <span class="truncate text-xs text-secondary dark:text-dark-secondary">{{ $student->user->name }}</span>
+    <x-slot:header>Tasks</x-slot:header>
+
+    <div x-data="{ activeTab: '{{ $activeTab }}' }"
+         x-init="$watch('activeTab', t => { const u = new URL(window.location); if (t === 'list') u.searchParams.delete('tab'); else u.searchParams.set('tab', t); history.replaceState(null, '', u); })">
+
+    {{-- Header --}}
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-5">
+        <div class="min-w-0">
+            <h1 class="text-2xl font-semibold text-primary dark:text-dark-primary">Tasks</h1>
+            <p class="text-sm text-secondary dark:text-dark-secondary mt-1 truncate">
+                {{ $student->user->name }} &middot; <span class="tabular-nums">{{ $tasks->total() }}</span> {{ \Illuminate\Support\Str::plural('task', $tasks->total()) }}
+            </p>
         </div>
-    </x-slot:header>
-
-    <!-- Enhanced Toolbar -->
-    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-4 mb-5">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <!-- Left: Filters & Sort -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <!-- Filter Dropdown -->
-                <div x-data="{ open: false, filter: '{{ request()->get('status', 'all') }}' }" class="relative">
-                    <button @click="open = !open" @click.away="open = false" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary border border-border dark:border-dark-border hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface transition-all">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V5l4 4v11.586a1 1 0 01-.293.707l-1 1a1 1 0 01-1.414 0l-1-1a1 1 0 01-.293-.707V8l-4-4H4a1 1 0 01-1-1V4z"/>
-                        </svg>
-                        Filter
-                        <span x-show="filter !== 'all'" class="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-accent/10 text-accent text-[10px] font-semibold" x-text="filter === 'all' ? '' : KANBAN_COLUMNS[filter]?.label ?? filter"></span>
-                        <svg class="w-3 h-3 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute left-0 z-50 mt-2 w-44 max-w-[calc(100vw-2rem)] rounded-xl border border-border dark:border-dark-border bg-card dark:bg-dark-card py-1 shadow-lg">
-                        <a href="{{ Request::fullUrl() }}" :class="filter === 'all' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                            All Tasks
-                        </a>
-                        <a href="{{ Request::fullUrlWithQuery(['status' => 'planned']) }}" :class="filter === 'planned' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-info"></span>
-                            Planned
-                        </a>
-                        <a href="{{ Request::fullUrlWithQuery(['status' => 'in_progress']) }}" :class="filter === 'in_progress' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-warning"></span>
-                            In Progress
-                        </a>
-                        <a href="{{ Request::fullUrlWithQuery(['status' => 'waiting_review']) }}" :class="filter === 'waiting_review' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-accent"></span>
-                            Review
-                        </a>
-                        <a href="{{ Request::fullUrlWithQuery(['status' => 'revision']) }}" :class="filter === 'revision' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-                            Revision
-                        </a>
-                        <a href="{{ Request::fullUrlWithQuery(['status' => 'completed']) }}" :class="filter === 'completed' ? 'bg-accent/10 text-accent' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface'" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors">
-                            <span class="w-2 h-2 rounded-full bg-success"></span>
-                            Completed
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Sort Dropdown -->
-                <div x-data="{ open: false }" class="relative">
-                    <button @click="open = !open" @click.away="open = false" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary border border-border dark:border-dark-border hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface transition-all">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m0 0l4-4m0 0l4 4"/>
-                        </svg>
-                        Sort
-                        <svg class="w-3 h-3 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute left-0 z-50 mt-2 w-40 max-w-[calc(100vw-2rem)] rounded-xl border border-border dark:border-dark-border bg-card dark:bg-dark-card py-1 shadow-lg">
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'due_date', 'order' => 'asc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Due Date: Earliest</a>
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'due_date', 'order' => 'desc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Due Date: Latest</a>
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'priority', 'order' => 'desc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Priority: High to Low</a>
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'priority', 'order' => 'asc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Priority: Low to High</a>
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'created_at', 'order' => 'desc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Newest First</a>
-                        <a href="{{ Request::fullUrlWithQuery(['sort' => 'created_at', 'order' => 'asc']) }}" class="block px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface">Oldest First</a>
-                    </div>
-                </div>
+        <div class="flex items-center gap-2">
+            <div class="seg" role="tablist" aria-label="Task views">
+                <button type="button" role="tab" @click="activeTab = 'list'" :aria-selected="activeTab === 'list'" class="press min-h-[36px]">List</button>
+                <button type="button" role="tab" @click="activeTab = 'kanban'" :aria-selected="activeTab === 'kanban'" class="press min-h-[36px]">Board</button>
+                <button type="button" role="tab" @click="activeTab = 'gantt'" :aria-selected="activeTab === 'gantt'" class="press min-h-[36px]">Gantt</button>
             </div>
-
-            <!-- Right: Search & Actions -->
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <!-- Search -->
-                <div class="relative w-full sm:w-auto">
-                    <svg class="w-4 h-4 text-secondary dark:text-dark-secondary absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    <input type="text" placeholder="Search tasks..." class="w-full rounded-lg border border-border dark:border-dark-border py-2 pl-9 pr-4 text-xs focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/20 sm:w-48" x-data="{ search: '{{ request()->get('search', '') }}' }" x-init="$el.value = search" @keyup.enter="window.location.href = '{{ Request::fullUrlWithQuery(['search' => '']) }}'.replace('search=', 'search=' + $el.value)">
-                </div>
-
-                <!-- New Task Button -->
-                <x-button href="{{ route('tasks.create', $student) }}" variant="accent" size="sm" class="flex w-full items-center justify-center gap-1.5 sm:w-auto">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    New Task
-                </x-button>
-            </div>
+            <a href="{{ route('tasks.create', $student) }}"
+               class="press inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-amber-700 shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span class="hidden sm:inline">New Task</span>
+                <span class="sm:hidden">New</span>
+            </a>
         </div>
-
-        <!-- Active Filters Display -->
-        @if(request()->has('status') || request()->has('search'))
-        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border dark:border-dark-border pt-3">
-            <span class="text-xs text-secondary dark:text-dark-secondary">Active:</span>
-            @if(request()->has('status'))
-                <a href="{{ Request::fullUrlWithoutQuery('status') }}" class="flex items-center gap-1 px-2 py-1 rounded-full bg-accent/10 text-accent text-xs font-medium">
-                    {{ $statusLabels[request()->get('status')] ?? ucfirst(request()->get('status')) }}
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </a>
-            @endif
-            @if(request()->has('search'))
-                <a href="{{ Request::fullUrlWithoutQuery('search') }}" class="flex items-center gap-1 px-2 py-1 rounded-full bg-info/10 text-info text-xs font-medium">
-                    "{{ request()->get('search') }}"
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </a>
-            @endif
-        </div>
-        @endif
     </div>
 
-    <!-- View Tabs -->
-    <div x-data="{ activeTab: '{{ $activeTab }}' }" class="mb-5">
-        <div class="w-full overflow-x-auto pb-1">
-            <div class="flex min-w-max items-center gap-1 rounded-xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface p-1">
-            <button @click="activeTab = 'list'" :class="activeTab === 'list' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-4 py-2 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
-                </svg>
-                List
-            </button>
-            <button @click="activeTab = 'kanban'" :class="activeTab === 'kanban' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-4 py-2 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2"/>
-                </svg>
-                Kanban
-            </button>
-            <button @click="activeTab = 'gantt'" :class="activeTab === 'gantt' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-4 py-2 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-                Gantt Chart
-            </button>
-            </div>
-        </div>
+        {{-- List View --}}
+        <div x-show="activeTab === 'list'" x-transition.opacity.duration.150ms>
+            {{-- Search + sort --}}
+            <form method="GET" action="{{ route('tasks.index', $student) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center mb-3">
+                @if($currentStatus !== 'all')
+                    <input type="hidden" name="status" value="{{ $currentStatus }}">
+                @endif
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-tertiary dark:text-dark-tertiary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="search" name="search" value="{{ request()->get('search') }}" placeholder="Search tasks" aria-label="Search tasks"
+                           class="field pl-10 min-h-[44px]">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="sr-only" for="task-sort">Sort</label>
+                    <select id="task-sort" class="field min-h-[44px] sm:w-52"
+                            @change="const [s, o] = $event.target.value.split(':'); $event.target.form.querySelector('[name=sort]').value = s; $event.target.form.querySelector('[name=order]').value = o; $event.target.form.submit()">
+                        @foreach($sortOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($currentSort === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <input type="hidden" name="sort" value="{{ request()->get('sort', 'sort_order') }}">
+                    <input type="hidden" name="order" value="{{ request()->get('order', 'asc') }}">
+                </div>
+            </form>
 
-        <!-- List View -->
-        <div x-show="activeTab === 'list'">
-            {{-- Mobile Card List --}}
-            <div class="sm:hidden space-y-3">
-                @forelse($tasks as $task)
-                    <a href="{{ route('tasks.show', [$student, $task]) }}" class="block bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-4 active:bg-surface dark:bg-dark-surface dark:active:bg-dark-surface transition-colors">
-                        <div class="flex items-start gap-3">
-                            <div class="w-1 h-full min-h-[40px] rounded-full shrink-0 bg-{{ $task->priority === 'urgent' ? 'danger' : ($task->priority === 'high' ? 'warning' : ($task->priority === 'medium' ? 'info' : 'tertiary')) }}"></div>
+            {{-- Status chips --}}
+            <div class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 mb-4 scrollbar-thin" aria-label="Filter by status">
+                @php $chipBase = 'press inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border'; @endphp
+                <a href="{{ Request::fullUrlWithoutQuery(['status', 'page']) }}"
+                   @if($currentStatus === 'all') aria-current="page" @endif
+                   class="{{ $chipBase }} {{ $currentStatus === 'all' ? 'bg-primary text-white border-primary dark:bg-dark-primary dark:text-dark-bg dark:border-dark-primary' : 'bg-card dark:bg-dark-card text-secondary dark:text-dark-secondary border-border dark:border-dark-border hover:text-primary dark:hover:text-dark-primary' }}">
+                    All
+                </a>
+                @foreach($statusLabels as $value => $label)
+                    <a href="{{ Request::fullUrlWithQuery(['status' => $value, 'page' => null]) }}"
+                       @if($currentStatus === $value) aria-current="page" @endif
+                       class="{{ $chipBase }} {{ $currentStatus === $value ? 'bg-primary text-white border-primary dark:bg-dark-primary dark:text-dark-bg dark:border-dark-primary' : 'bg-card dark:bg-dark-card text-secondary dark:text-dark-secondary border-border dark:border-dark-border hover:text-primary dark:hover:text-dark-primary' }}">
+                        <span class="w-2 h-2 rounded-full {{ $statusDots[$value] }}"></span>
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            @if(request()->filled('search'))
+                <div class="flex items-center gap-2 mb-3 text-sm text-secondary dark:text-dark-secondary">
+                    Results for <span class="font-medium text-primary dark:text-dark-primary">"{{ request()->get('search') }}"</span>
+                    <a href="{{ Request::fullUrlWithoutQuery(['search', 'page']) }}" class="text-accent hover:text-amber-700 font-medium">Clear</a>
+                </div>
+            @endif
+
+            {{-- Task rows --}}
+            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
+                <ul class="divide-y divide-border-light dark:divide-dark-border">
+                    @forelse($tasks as $task)
+                        @php
+                            $overdue = $task->due_date && $task->due_date->isPast() && !$task->due_date->isToday() && $task->status !== 'completed';
+                            $dueSoon = $task->due_date && !$overdue && $task->status !== 'completed' && $task->due_date->lte(now()->addDays(2)->endOfDay());
+                        @endphp
+                        <li x-data="taskRow({ id: {{ $task->id }}, status: @js($task->status), progress: {{ (int) $task->progress }} })"
+                            class="group relative flex items-start gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 hover:bg-surface/70 dark:hover:bg-dark-surface/60 transition-colors">
+
+                            {{-- Done toggle --}}
+                            <button type="button" @click="toggleDone()" :disabled="saving"
+                                    :aria-pressed="status === 'completed'"
+                                    :aria-label="status === 'completed' ? 'Mark as not done' : 'Mark as done'"
+                                    class="press -m-2 p-2 shrink-0 rounded-full disabled:opacity-60">
+                                <span class="flex items-center justify-center w-6 h-6 rounded-full border-2 transition-colors"
+                                      :class="status === 'completed' ? 'bg-success border-success text-white' : 'border-border dark:border-dark-border text-transparent group-hover:border-success/60'">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                </span>
+                            </button>
+
+                            {{-- Body --}}
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-start justify-between gap-2">
-                                    <p class="text-sm font-semibold text-primary dark:text-dark-primary truncate">{{ $task->title }}</p>
-                                    <x-status-badge :status="$task->status" size="sm" />
-                                </div>
-                                @if($task->description)
-                                    <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 line-clamp-1">{{ \Illuminate\Support\Str::limit($task->description, 60) }}</p>
-                                @endif
-                                <div class="flex items-center gap-3 mt-2">
-                                    <x-badge :color="match($task->priority) { 'urgent' => 'red', 'high' => 'orange', 'medium' => 'yellow', default => 'gray' }" size="sm">{{ ucfirst($task->priority) }}</x-badge>
+                                <a href="{{ route('tasks.show', [$student, $task]) }}"
+                                   class="block text-[15px] font-medium text-primary dark:text-dark-primary hover:text-accent transition-colors truncate"
+                                   :class="status === 'completed' && 'line-through text-tertiary dark:text-dark-tertiary'">{{ $task->title }}</a>
+                                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary dark:text-dark-secondary">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full" :class="statusDot()"></span>
+                                        <span x-text="statusLabel()">{{ $statusLabels[$task->status] ?? ucfirst(str_replace('_', ' ', $task->status)) }}</span>
+                                    </span>
+                                    <span class="{{ $priorityText[$task->priority] ?? '' }} font-medium">{{ ucfirst($task->priority) }}</span>
                                     @if($task->due_date)
-                                        <span class="text-xs {{ $task->due_date->isPast() && !$task->completed_at ? 'text-danger font-medium' : 'text-secondary dark:text-dark-secondary' }}">
-                                            Due {{ $task->due_date->format('M d') }}
+                                        <span class="{{ $overdue ? 'text-danger font-medium' : ($dueSoon ? 'text-warning font-medium' : '') }}">
+                                            {{ $overdue ? 'Overdue · ' : 'Due ' }}{{ $task->due_date->isToday() ? 'today' : ($task->due_date->isTomorrow() ? 'tomorrow' : $task->due_date->format('j M')) }}
                                         </span>
                                     @endif
                                     @if($task->subtasks->count())
-                                        <span class="text-xs text-secondary dark:text-dark-secondary">{{ $task->subtasks->count() }} subtask{{ $task->subtasks->count() > 1 ? 's' : '' }}</span>
+                                        <span>{{ $task->subtasks->where('status', 'completed')->count() }}/{{ $task->subtasks->count() }} subtasks</span>
                                     @endif
-                                </div>
-                                <div class="flex items-center gap-2 mt-2">
-                                    <div class="flex-1 max-w-[120px] h-1.5 bg-border-light dark:bg-dark-border rounded-full overflow-hidden">
-                                        <div class="bg-accent h-1.5 rounded-full" style="width: {{ $task->progress }}%"></div>
-                                    </div>
-                                    <span class="text-[10px] font-medium text-secondary dark:text-dark-secondary">{{ $task->progress }}%</span>
                                 </div>
                             </div>
-                        </div>
-                    </a>
-                @empty
-                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-8 text-center">
-                        <p class="text-sm text-secondary dark:text-dark-secondary">No tasks found</p>
-                    </div>
-                @endforelse
-                @if($tasks instanceof \Illuminate\Pagination\LengthAwarePaginator && $tasks->hasPages())
-                    <div class="pt-2">{{ $tasks->withQueryString()->links() }}</div>
-                @endif
-            </div>
 
-            {{-- Desktop Table --}}
-            <div class="hidden sm:block bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
-            <div class="overflow-x-auto">
-            <table class="min-w-[720px] w-full text-sm">
-                <thead>
-                    <tr class="text-left text-xs font-medium text-secondary dark:text-dark-secondary uppercase tracking-wider border-b border-border dark:border-dark-border bg-surface dark:bg-dark-surface">
-                        <th class="px-5 py-3">Task</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Priority</th>
-                        <th class="px-5 py-3">Due Date</th>
-                        <th class="px-5 py-3">Progress</th>
-                        <th class="px-5 py-3 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @forelse($tasks as $task)
-                        <tr class="hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface group transition-colors">
-                            <td class="px-5 py-3">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-1 h-8 rounded-full mt-1 bg-{{ $task->priority === 'urgent' ? 'danger' : ($task->priority === 'high' ? 'warning' : ($task->priority === 'medium' ? 'info' : 'tertiary')) }}"></div>
-                                    <div>
-                                        <a href="{{ route('tasks.show', [$student, $task]) }}" class="font-medium text-primary dark:text-dark-primary hover:text-accent block">{{ $task->title }}</a>
-                                        @if($task->description)
-                                            <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 line-clamp-1 max-w-xs">{{ \Illuminate\Support\Str::limit($task->description, 60) }}</p>
-                                        @endif
-                                        @if($task->subtasks->count())
-                                            <span class="inline-flex items-center gap-1 mt-1 text-xs text-secondary dark:text-dark-secondary">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/>
-                                                </svg>
-                                                {{ $task->subtasks->count() }} subtask{{ $task->subtasks->count() > 1 ? 's' : '' }}
-                                            </span>
-                                        @endif
+                            {{-- Progress (tap to adjust) --}}
+                            <div class="relative shrink-0" @click.outside="open = false">
+                                <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Update progress"
+                                        class="press flex items-center gap-2 min-h-[44px] -my-1.5 px-2 rounded-xl hover:bg-surface dark:hover:bg-dark-surface">
+                                    <span class="hidden sm:block w-20 h-1.5 rounded-full bg-border-light dark:bg-dark-border overflow-hidden">
+                                        <span class="block h-full rounded-full transition-all duration-300"
+                                              :class="progress >= 100 ? 'bg-success' : 'bg-accent'" :style="`width: ${progress}%`"></span>
+                                    </span>
+                                    <span class="text-xs font-semibold tabular-nums w-9 text-right"
+                                          :class="progress >= 100 ? 'text-success' : 'text-primary dark:text-dark-primary'" x-text="progress + '%'">{{ (int) $task->progress }}%</span>
+                                </button>
+                                <div x-show="open" x-cloak x-transition.opacity.scale.origin.top.right.duration.150ms
+                                     class="glass absolute right-0 top-full mt-1 z-30 rounded-2xl border border-border dark:border-dark-border shadow-xl p-2 w-56">
+                                    <p class="px-1.5 pb-1.5 text-[11px] font-medium text-secondary dark:text-dark-secondary">Progress</p>
+                                    <div class="grid grid-cols-5 gap-1">
+                                        <template x-for="v in [0, 25, 50, 75, 100]" :key="v">
+                                            <button type="button" @click="setProgress(v)"
+                                                    class="press min-h-[36px] rounded-lg text-xs font-semibold tabular-nums"
+                                                    :class="progress === v ? 'bg-accent text-white' : 'text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface'"
+                                                    x-text="v"></button>
+                                        </template>
+                                    </div>
+                                    <div class="mt-2 pt-2 border-t border-border-light dark:border-dark-border grid gap-0.5">
+                                        <a href="{{ route('tasks.show', [$student, $task]) }}" class="flex items-center min-h-[36px] px-2 rounded-lg text-sm text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Open</a>
+                                        <a href="{{ route('tasks.edit', [$student, $task]) }}" class="flex items-center min-h-[36px] px-2 rounded-lg text-sm text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Edit</a>
+                                        <form action="{{ route('tasks.destroy', [$student, $task]) }}" method="POST" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="w-full flex items-center min-h-[36px] px-2 rounded-lg text-sm text-danger hover:bg-danger/5 text-left">Delete</button>
+                                        </form>
                                     </div>
                                 </div>
-                            </td>
-                            <td class="px-5 py-3"><x-status-badge :status="$task->status" size="sm" /></td>
-                            <td class="px-5 py-3">
-                                <x-badge :color="match($task->priority) { 'urgent' => 'red', 'high' => 'orange', 'medium' => 'yellow', default => 'gray' }" size="sm">{{ ucfirst($task->priority) }}</x-badge>
-                            </td>
-                            <td class="px-5 py-3">
-                                @if($task->due_date)
-                                    @if($task->due_date->isPast() && !$task->completed_at)
-                                        <span class="text-danger flex items-center gap-1">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
-                                            {{ $task->due_date->format('M d') }}
-                                        </span>
-                                    @elseif($task->due_date->isTomorrow())
-                                        <span class="text-warning flex items-center gap-1">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                            </svg>
-                                            {{ $task->due_date->format('M d') }}
-                                        </span>
-                                    @else
-                                        <span class="text-secondary dark:text-dark-secondary">{{ $task->due_date->format('M d') }}</span>
-                                    @endif
-                                @else
-                                    <span class="text-tertiary dark:text-dark-tertiary">—</span>
-                                @endif
-                            </td>
-                            <td class="px-5 py-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-16 bg-border-light rounded-full h-1.5 overflow-hidden">
-                                        <div class="bg-accent h-1.5 rounded-full transition-all duration-300" style="width: {{ $task->progress }}%"></div>
-                                    </div>
-                                    <span class="text-xs text-secondary dark:text-dark-secondary">{{ $task->progress }}%</span>
-                                </div>
-                            </td>
-                            <td class="px-5 py-3 text-right">
-                                <div class="flex items-center justify-end gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-                                    <!-- Quick Actions Dropdown -->
-                                    <div x-data="{ open: false }" class="relative">
-                                        <button @click.stop="open = !open" @click.outside="open = false" class="p-1.5 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface rounded-lg transition-all">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
-                                            </svg>
-                                        </button>
-                                        <div x-show="open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute right-0 mt-1 w-48 bg-card dark:bg-dark-card rounded-xl border border-border dark:border-dark-border shadow-lg py-1 z-50">
-                                            <a href="{{ route('tasks.show', [$student, $task]) }}" class="flex items-center gap-2 px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7"/>
-                                                </svg>
-                                                View Details
-                                            </a>
-                                            <a href="{{ route('tasks.edit', [$student, $task]) }}" class="flex items-center gap-2 px-3 py-2 text-xs text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2h2.828l8.586-8.586z"/>
-                                                </svg>
-                                                Edit Task
-                                            </a>
-                                            <hr class="border-border dark:border-dark-border my-1">
-                                            <form action="{{ route('tasks.destroy', [$student, $task]) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this task?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-danger hover:bg-danger/5 text-left">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 011-1h2a1 1 0 011 1v3M4 7h16"/>
-                                                    </svg>
-                                                    Delete Task
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
+                            </div>
+                        </li>
                     @empty
-                        <tr>
-                            <td colspan="6" class="px-5 py-12">
-                                <div class="flex flex-col items-center justify-center text-center">
-                                    <div class="w-16 h-16 rounded-2xl bg-accent/5 flex items-center justify-center mb-4">
-                                        <svg class="w-8 h-8 text-accent/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                                        </svg>
-                                    </div>
-                                    <h3 class="text-sm font-semibold text-primary dark:text-dark-primary mb-1">No tasks yet</h3>
-                                    <p class="text-xs text-secondary dark:text-dark-secondary max-w-xs">Create your first task to get started with tracking your research progress.</p>
-                                    <x-button href="{{ route('tasks.create', $student) }}" variant="accent" size="sm" class="mt-4">Create Task</x-button>
-                                </div>
-                            </td>
-                        </tr>
+                        <li class="flex flex-col items-center justify-center text-center py-14 px-6">
+                            <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-accent/15 to-accent/5 flex items-center justify-center mb-5">
+                                <svg class="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                                </svg>
+                            </div>
+                            @if(request()->filled('search') || $currentStatus !== 'all')
+                                <h3 class="text-base font-semibold text-primary dark:text-dark-primary mb-1">No matching tasks</h3>
+                                <p class="text-sm text-secondary dark:text-dark-secondary max-w-xs mb-5">Try a different filter or search term.</p>
+                                <a href="{{ route('tasks.index', $student) }}" class="press inline-flex items-center min-h-[40px] px-4 rounded-xl text-sm font-medium border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">Show all tasks</a>
+                            @else
+                                <h3 class="text-base font-semibold text-primary dark:text-dark-primary mb-1">No tasks yet</h3>
+                                <p class="text-sm text-secondary dark:text-dark-secondary max-w-xs mb-5">Break your research into small tasks so you and your supervisor can track progress.</p>
+                                <a href="{{ route('tasks.create', $student) }}" class="press inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-amber-700">Create your first task</a>
+                            @endif
+                        </li>
                     @endforelse
-                </tbody>
-            </table>
-            </div>
+                </ul>
 
-            <!-- Pagination -->
-            @if($tasks->hasPages())
-            <div class="flex flex-col gap-3 border-t border-border dark:border-dark-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <span class="text-xs text-secondary dark:text-dark-secondary">
-                    Showing {{ $tasks->firstItem() }} to {{ $tasks->lastItem() }} of {{ $tasks->total() }} tasks
-                </span>
-                <div class="flex items-center gap-1">
-                    @if($tasks->onFirstPage())
-                        <span class="px-3 py-1.5 text-xs text-secondary dark:text-dark-secondary rounded-lg border border-border dark:border-dark-border">Previous</span>
-                    @else
-                        <a href="{{ $tasks->appends(['status' => request()->get('status')])->previousPageUrl() }}" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface transition-all">Previous</a>
-                    @endif
-                    @if($tasks->hasMorePages())
-                        <a href="{{ $tasks->appends(['status' => request()->get('status')])->nextPageUrl() }}" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface transition-all">Next</a>
-                    @else
-                        <span class="px-3 py-1.5 text-xs text-secondary dark:text-dark-secondary rounded-lg border border-border dark:border-dark-border">Next</span>
-                    @endif
-                </div>
-            </div>
-            @endif
+                @if($tasks->hasPages())
+                    <div class="flex items-center justify-between gap-3 border-t border-border-light dark:border-dark-border px-4 sm:px-5 py-3">
+                        <span class="text-xs text-secondary dark:text-dark-secondary tabular-nums">
+                            {{ $tasks->firstItem() }}–{{ $tasks->lastItem() }} of {{ $tasks->total() }}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            @php $pgBtn = 'press inline-flex items-center min-h-[36px] px-3.5 rounded-xl text-sm font-medium border border-border dark:border-dark-border'; @endphp
+                            @if($tasks->onFirstPage())
+                                <span class="{{ $pgBtn }} text-tertiary dark:text-dark-tertiary">Previous</span>
+                            @else
+                                <a href="{{ $tasks->previousPageUrl() }}" class="{{ $pgBtn }} text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Previous</a>
+                            @endif
+                            @if($tasks->hasMorePages())
+                                <a href="{{ $tasks->nextPageUrl() }}" class="{{ $pgBtn }} text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Next</a>
+                            @else
+                                <span class="{{ $pgBtn }} text-tertiary dark:text-dark-tertiary">Next</span>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
 
         <!-- Kanban View -->
-        <div x-show="activeTab === 'kanban'" class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-4">
+        <div x-show="activeTab === 'kanban'" x-transition.opacity.duration.150ms>
             @php
                 $allTasks = $student->tasks()->whereNull('parent_id')->with('subtasks')->orderBy('sort_order')->get()->groupBy('status');
                 $columns = [
                     'planned' => 'Planned',
                     'in_progress' => 'In Progress',
-                    'waiting_review' => 'Waiting Review',
+                    'waiting_review' => 'For Review',
                     'revision' => 'Revision',
                     'completed' => 'Completed',
                 ];
-                $columnColors = [
-                    'planned' => 'bg-blue-400',
-                    'in_progress' => 'bg-yellow-400',
-                    'waiting_review' => 'bg-orange-400',
-                    'revision' => 'bg-purple-400',
-                    'completed' => 'bg-green-400',
-                ];
+                $columnColors = $statusDots;
                 $nextStatus = [
                     'planned' => 'in_progress',
                     'in_progress' => 'waiting_review',
@@ -380,70 +255,63 @@
                     'revision' => 'waiting_review',
                     'completed' => null,
                 ];
+                $nextLabel = [
+                    'in_progress' => 'Start',
+                    'waiting_review' => 'Send for review',
+                    'completed' => 'Mark complete',
+                ];
             @endphp
-            <div x-data="initKanbanBoard({ studentId: {{ $student->id }} })" x-init="init()" x-cloak class="flex gap-4 overflow-x-auto pb-4">
+            <p class="text-xs text-secondary dark:text-dark-secondary mb-3">Drag a card to another column, or use its button to move it forward.</p>
+            <div x-data="initKanbanBoard({ studentId: {{ $student->id }} })" x-init="init()" x-cloak
+                 class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory sm:snap-none scrollbar-thin">
                 @foreach($columns as $status => $label)
-                    <div class="flex-shrink-0 w-72">
-                        <div class="flex items-center gap-2 mb-3 sticky top-0 bg-card dark:bg-dark-card py-2 z-10">
-                            <div class="w-2 h-2 rounded-full {{ $columnColors[$status] }}"></div>
-                            <h3 class="text-xs font-semibold text-secondary dark:text-dark-secondary uppercase tracking-wider">{{ $label }}</h3>
-                            <span class="column-count text-[10px] text-secondary/60 bg-surface dark:bg-dark-surface px-1.5 rounded">{{ ($allTasks[$status] ?? collect())->count() }}</span>
+                    <section class="flex-shrink-0 w-[82vw] max-w-[300px] sm:w-72 snap-start" aria-label="{{ $label }}">
+                        <div class="flex items-center gap-2 px-1 mb-2">
+                            <span class="w-2 h-2 rounded-full {{ $columnColors[$status] }}"></span>
+                            <h3 class="text-sm font-semibold text-primary dark:text-dark-primary">{{ $label }}</h3>
+                            <span class="column-count text-xs font-medium tabular-nums text-secondary dark:text-dark-secondary"
+                                  x-text="columnCounts['{{ $status }}'] ?? {{ ($allTasks[$status] ?? collect())->count() }}">{{ ($allTasks[$status] ?? collect())->count() }}</span>
                         </div>
                         <div
                             data-kanban-column="{{ $status }}"
-                            class="kanban-column space-y-2 min-h-[400px] p-2 rounded-lg bg-surface dark:bg-dark-surface border border-border dark:border-dark-border transition-colors"
+                            class="kanban-column space-y-2 min-h-[420px] p-2 rounded-2xl bg-border-light/60 dark:bg-dark-surface transition-colors"
                         >
                             @foreach(($allTasks[$status] ?? []) as $task)
                                 <div
-                                    class="kanban-card bg-card dark:bg-dark-card border border-border dark:border-dark-border rounded-xl p-3 hover:shadow-md hover:border-accent/30 transition-all cursor-grab active:cursor-grabbing"
+                                    class="kanban-card bg-card dark:bg-dark-card border border-border dark:border-dark-border rounded-xl p-3.5 shadow-soft dark:shadow-dark-soft hover:border-accent/30 transition-all cursor-grab active:cursor-grabbing"
                                     data-task-id="{{ $task->id }}"
                                     data-task-status="{{ $task->status }}"
                                 >
-                                    <div class="flex items-start justify-between gap-2">
-                                        <a href="{{ route('tasks.show', [$student, $task]) }}" class="text-sm font-medium text-primary dark:text-dark-primary hover:text-accent flex-1">{{ $task->title }}</a>
-                                        <span class="flex-shrink-0 w-2 h-2 rounded-full {{ $columnColors[$status] }}" title="{{ $label }}"></span>
-                                    </div>
+                                    <a href="{{ route('tasks.show', [$student, $task]) }}" class="block text-sm font-medium text-primary dark:text-dark-primary hover:text-accent leading-snug">{{ $task->title }}</a>
                                     @if($task->description)
                                         <p class="text-xs text-secondary dark:text-dark-secondary mt-1 line-clamp-2">{{ \Illuminate\Support\Str::limit($task->description, 80) }}</p>
                                     @endif
-                                    <div class="flex items-center justify-between mt-3">
-                                        <span class="text-[10px] px-2 py-1 rounded-full font-medium
-                                            @if($task->priority === 'urgent') bg-danger/10 text-danger
-                                            @elseif($task->priority === 'high') bg-warning/10 text-warning
-                                            @elseif($task->priority === 'medium') bg-info/10 text-info
-                                            @else bg-tertiary/10 text-secondary dark:text-dark-secondary @endif">
-                                            {{ ucfirst($task->priority) }}
-                                        </span>
+                                    <div class="flex items-center gap-3 mt-2.5 text-xs">
+                                        <span class="font-medium {{ $priorityText[$task->priority] ?? '' }}">{{ ucfirst($task->priority) }}</span>
                                         @if($task->due_date)
-                                            <span class="text-[10px] text-secondary dark:text-dark-secondary flex items-center gap-1">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                                </svg>
-                                                {{ $task->due_date->format('M d') }}
-                                            </span>
+                                            @php $cardOverdue = $task->due_date->isPast() && !$task->due_date->isToday() && $task->status !== 'completed'; @endphp
+                                            <span class="{{ $cardOverdue ? 'text-danger font-medium' : 'text-secondary dark:text-dark-secondary' }}">{{ $cardOverdue ? 'Overdue · ' : '' }}{{ $task->due_date->format('j M') }}</span>
                                         @endif
+                                        <span class="ml-auto tabular-nums font-semibold {{ $task->progress >= 100 ? 'text-success' : 'text-secondary dark:text-dark-secondary' }}">{{ (int) $task->progress }}%</span>
                                     </div>
-                                    @if($task->progress > 0)
-                                        <div class="mt-2 w-full bg-border-light rounded-full h-1.5">
-                                            <div class="bg-accent h-1.5 rounded-full transition-all duration-300" style="width: {{ $task->progress }}%"></div>
-                                        </div>
-                                    @endif
+                                    <div class="mt-2 w-full h-1 rounded-full bg-border-light dark:bg-dark-border overflow-hidden">
+                                        <div class="h-full rounded-full {{ $task->progress >= 100 ? 'bg-success' : 'bg-accent' }}" style="width: {{ (int) $task->progress }}%"></div>
+                                    </div>
                                     @if($nextStatus[$status])
                                         <button
+                                            type="button"
                                             @click="moveToNext({{ $task->id }}, '{{ $nextStatus[$status] }}')"
                                             :disabled="loading"
-                                            class="mt-3 w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-medium rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                            class="press mt-3 w-full flex items-center justify-center gap-1.5 min-h-[40px] px-2 text-xs font-semibold rounded-xl bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                                            </svg>
-                                            <span>Move to {{ $columns[$nextStatus[$status]] }}</span>
+                                            <span>{{ $nextLabel[$nextStatus[$status]] ?? 'Move to ' . $columns[$nextStatus[$status]] }}</span>
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                                         </button>
                                     @endif
                                 </div>
                             @endforeach
                         </div>
-                    </div>
+                    </section>
                 @endforeach
             </div>
 
@@ -454,19 +322,14 @@
                     user-select: none;
                     touch-action: none;
                 }
-                .kanban-card:hover {
-                    transform: translateY(-1px);
-                }
                 .kanban-ghost {
-                    opacity: 0.4;
-                    background: #FAFAF9;
+                    opacity: 0.35;
                     border-style: dashed;
                 }
                 .kanban-dragging {
                     cursor: grabbing !important;
-                    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-                    transform: rotate(2deg) scale(1.02);
-                    opacity: 0.9;
+                    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.25);
+                    transform: scale(1.03);
                 }
                 .kanban-loading {
                     pointer-events: none;
@@ -490,44 +353,28 @@
         <!-- Gantt Chart View -->
         <div x-show="activeTab === 'gantt'" class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
             <div x-data="ganttChartApp({{ $student->id }})" x-init="init()" x-cloak>
-                <div class="flex items-center justify-between p-4 border-b border-border dark:border-dark-border">
+                <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border dark:border-dark-border">
                     <div class="flex flex-wrap items-center gap-3">
-                        <div class="flex items-center gap-1 bg-surface dark:bg-dark-surface rounded-lg p-0.5 border border-border dark:border-dark-border">
-                            <button @click="setView('Day')" :class="viewMode === 'Day' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all">Day</button>
-                            <button @click="setView('Week')" :class="viewMode === 'Week' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all">Week</button>
-                            <button @click="setView('Month')" :class="viewMode === 'Month' ? 'bg-card dark:bg-dark-card text-accent shadow-sm' : 'text-secondary dark:text-dark-secondary hover:text-primary'" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all">Month</button>
+                        <div class="seg" role="tablist" aria-label="Gantt scale">
+                            <button type="button" role="tab" @click="setView('Day')" :aria-selected="viewMode === 'Day'" class="press">Day</button>
+                            <button type="button" role="tab" @click="setView('Week')" :aria-selected="viewMode === 'Week'" class="press">Week</button>
+                            <button type="button" role="tab" @click="setView('Month')" :aria-selected="viewMode === 'Month'" class="press">Month</button>
                         </div>
 
                         <div class="hidden xl:flex items-center gap-3 text-xs text-secondary dark:text-dark-secondary">
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-3 h-3 rounded-full bg-blue-500"></span>
-                                Planned
-                            </span>
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
-                                In Progress
-                            </span>
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-3 h-3 rounded-full bg-orange-500"></span>
-                                Review
-                            </span>
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-3 h-3 rounded-full bg-violet-500"></span>
-                                Revision
-                            </span>
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                                Completed
-                            </span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#3B82F6"></span>Planned</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#F59E0B"></span>In Progress</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#F97316"></span>For Review</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#8B5CF6"></span>Revision</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#10B981"></span>Completed</span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <!-- New Task Button -->
-                        <button @click="openTaskModal()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-accent text-white hover:bg-amber-700 transition-all">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <button type="button" @click="openTaskModal()" class="press flex items-center gap-1.5 min-h-[36px] px-3.5 text-sm font-semibold rounded-xl bg-accent text-white hover:bg-amber-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                             New Task
                         </button>
-                        <button @click="refresh()" class="p-2 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface rounded-xl transition-all" title="Refresh">
+                        <button type="button" @click="refresh()" class="press p-2.5 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface rounded-xl" title="Refresh" aria-label="Refresh">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                             </svg>
@@ -547,42 +394,39 @@
                 </div>
 
                 <div x-show="!loading" class="gantt-split-layout">
-                    <div class="flex border-b border-border dark:border-dark-border bg-surface/50">
-                        <div class="flex-shrink-0 w-[260px] px-4 py-3 border-r border-border dark:border-dark-border">
-                            <span class="text-xs font-semibold text-secondary dark:text-dark-secondary uppercase tracking-wider">Task Name</span>
+                    <div class="flex border-b border-border dark:border-dark-border bg-surface/60 dark:bg-dark-surface">
+                        <div class="flex-shrink-0 w-[200px] sm:w-[260px] px-4 py-2.5 border-r border-border dark:border-dark-border">
+                            <span class="text-xs font-medium text-secondary dark:text-dark-secondary">Task</span>
                         </div>
-                        <div class="flex-1 px-4 py-3">
-                            <span class="text-xs font-semibold text-secondary dark:text-dark-secondary uppercase tracking-wider">Timeline</span>
+                        <div class="flex-1 px-4 py-2.5">
+                            <span class="text-xs font-medium text-secondary dark:text-dark-secondary">Timeline</span>
                         </div>
                     </div>
 
                     <div class="flex" style="max-height: 560px;">
-                        <div class="gantt-task-list flex-shrink-0 w-[260px] border-r border-border dark:border-dark-border bg-card dark:bg-dark-card overflow-y-auto">
+                        <div class="gantt-task-list flex-shrink-0 w-[200px] sm:w-[260px] border-r border-border dark:border-dark-border bg-card dark:bg-dark-card overflow-y-auto">
                             <template x-if="tasks.length === 0">
                                 <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-                                    <svg class="w-12 h-12 text-tertiary dark:text-dark-tertiary mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
-                                    </svg>
-                                    <h3 class="text-sm font-medium text-primary dark:text-dark-primary mb-1">No tasks yet</h3>
-                                    <p class="text-xs text-secondary dark:text-dark-secondary mb-4">Click "New Task" or click on the timeline to create tasks</p>
-                                    <button @click="openTaskModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-accent text-white hover:bg-amber-700 transition-all">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                        Create First Task
+                                    <h3 class="text-sm font-semibold text-primary dark:text-dark-primary mb-1">Nothing scheduled yet</h3>
+                                    <p class="text-xs text-secondary dark:text-dark-secondary mb-4">Add a task with a start and due date to see it here.</p>
+                                    <button type="button" @click="openTaskModal()" class="press inline-flex items-center gap-1.5 min-h-[36px] px-3.5 text-sm font-semibold rounded-xl bg-accent text-white hover:bg-amber-700">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                        New Task
                                     </button>
                                 </div>
                             </template>
 
                             <template x-for="task in tasks" :key="task.id">
                                 <a :href="`/students/${studentId}/tasks/${task.task_id}`"
-                                   class="gantt-task-row flex items-center gap-3 px-4 py-3 hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface transition-colors border-b border-border-light"
+                                   class="gantt-task-row flex items-center gap-3 px-4 py-3 hover:bg-surface dark:hover:bg-dark-surface transition-colors border-b border-border-light dark:border-dark-border"
                                    style="min-height: 56px;">
-                                    <span class="flex-shrink-0 w-2.5 h-2.5 rounded-full"
+                                    <span class="flex-shrink-0 w-2 h-2 rounded-full"
                                           :style="`background-color: ${statusColors[task.status] || '#9CA3AF'}`"></span>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-primary dark:text-dark-primary truncate" x-text="task.name"></p>
                                         <p class="text-xs text-secondary dark:text-dark-secondary" x-text="formatDateRange(task.start, task.end)"></p>
                                     </div>
-                                    <span class="text-xs text-tertiary dark:text-dark-tertiary" x-text="`${task.progress || 0}%`"></span>
+                                    <span class="text-xs font-semibold tabular-nums text-secondary dark:text-dark-secondary" x-text="`${task.progress || 0}%`"></span>
                                 </a>
                             </template>
                         </div>
@@ -593,116 +437,103 @@
                     </div>
                 </div>
 
-                <div class="px-4 py-3 border-t border-border dark:border-dark-border text-center text-xs text-secondary dark:text-dark-secondary">
-                    <p>Colors: blue = planned, amber = in progress, orange = review, violet = revision, green = completed</p>
-                    <p class="mt-1">Drag task ends to adjust dates • Click on timeline to create task • Click task to view details</p>
+                <div class="px-4 py-2.5 border-t border-border dark:border-dark-border text-xs text-secondary dark:text-dark-secondary">
+                    Drag a bar's ends to change dates. Click an empty spot on the timeline to add a task there.
                 </div>
-            </div>
 
-            <!-- Task Creation Modal -->
-            <div x-show="showTaskModal" style="display: none;" x-cloak>
-                <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <!-- Backdrop -->
-                    <div x-show="showTaskModal" x-transition:enter="transition-opacity ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute inset-0 bg-primary/20 backdrop-blur-sm" @click="closeTaskModal()"></div>
+            <!-- Task Creation Sheet -->
+            <div x-show="showTaskModal" style="display: none;" x-cloak @keydown.escape.window="showTaskModal && closeTaskModal()">
+                <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+                    <div x-show="showTaskModal" x-transition.opacity.duration.200ms class="absolute inset-0 bg-black/30" @click="closeTaskModal()"></div>
 
-                    <!-- Modal Content -->
-                    <div x-show="showTaskModal" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="relative bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border shadow-xl w-full max-w-lg">
-                        <!-- Header -->
-                        <div class="flex items-center justify-between px-6 py-4 border-b border-border dark:border-dark-border">
-                            <div>
-                                <h3 class="text-base font-semibold text-primary dark:text-dark-primary">Create New Task</h3>
-                                <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Fill in the task details below</p>
-                            </div>
-                            <button @click="closeTaskModal()" class="p-2 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface rounded-xl transition-all">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    <div x-show="showTaskModal"
+                         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95"
+                         role="dialog" aria-modal="true" aria-labelledby="gantt-new-task-title"
+                         class="relative bg-card dark:bg-dark-card rounded-t-3xl sm:rounded-2xl border border-border dark:border-dark-border shadow-2xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
+                        <div class="sm:hidden flex justify-center pt-2.5"><span class="w-10 h-1.5 rounded-full bg-border dark:bg-dark-border"></span></div>
+                        <div class="flex items-center justify-between px-5 sm:px-6 pt-3 sm:pt-5 pb-2">
+                            <h3 id="gantt-new-task-title" class="text-lg font-semibold text-primary dark:text-dark-primary">New Task</h3>
+                            <button type="button" @click="closeTaskModal()" aria-label="Close" class="press p-2 -mr-2 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface rounded-full">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
                         </div>
 
-                        <!-- Form -->
-                        <form @submit.prevent="createTask()" class="p-6 space-y-4">
+                        <form @submit.prevent="createTask()" class="px-5 sm:px-6 pb-6 space-y-5">
                             @csrf
                             <input type="hidden" name="student_id" :value="studentId">
 
-                            <!-- Task Name -->
+                            <input type="text" name="title" x-model="newTask.title" required aria-label="Task title"
+                                   placeholder="What needs to be done?"
+                                   class="w-full bg-transparent border-0 border-b border-border dark:border-dark-border px-0 py-2 text-lg font-medium text-primary dark:text-dark-primary placeholder:text-tertiary focus:outline-none focus:ring-0 focus:border-accent">
+
                             <div>
-                                <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Task Name *</label>
-                                <input type="text" name="name" x-model="newTask.name" required
-                                    placeholder="Enter task name..."
-                                    class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="gantt-start" class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Start</label>
+                                        <input id="gantt-start" type="date" name="start_date" x-model="newTask.start_date" required class="field min-h-[44px]">
+                                    </div>
+                                    <div>
+                                        <label for="gantt-due" class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Due</label>
+                                        <input id="gantt-due" type="date" name="due_date" x-model="newTask.due_date" required class="field min-h-[44px]">
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    <template x-for="preset in datePresets" :key="preset.label">
+                                        <button type="button" @click="applyDuePreset(preset)"
+                                                class="press min-h-[32px] px-3 rounded-full text-xs font-medium border border-border dark:border-dark-border bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary hover:border-accent/40 hover:text-accent"
+                                                x-text="preset.label"></button>
+                                    </template>
+                                </div>
                             </div>
 
-                            <!-- Dates Row -->
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Start Date *</label>
-                                    <input type="date" name="start_date" x-model="newTask.start_date" required
-                                        class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Due Date *</label>
-                                    <input type="date" name="due_date" x-model="newTask.due_date" required
-                                        class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
+                            <div>
+                                <span class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Priority</span>
+                                <div class="seg w-full grid grid-cols-4" role="radiogroup" aria-label="Priority">
+                                    <template x-for="opt in priorityOptions" :key="opt.value">
+                                        <button type="button" role="radio" @click="newTask.priority = opt.value"
+                                                :aria-checked="newTask.priority === opt.value"
+                                                class="press min-h-[36px] text-center"
+                                                :class="newTask.priority === opt.value ? 'is-active ' + opt.text : ''"
+                                                x-text="opt.label"></button>
+                                    </template>
                                 </div>
                             </div>
 
-                            <!-- Priority & Status -->
-                            <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="gantt-desc" class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Notes <span class="text-tertiary dark:text-dark-tertiary font-normal">(optional)</span></label>
+                                <textarea id="gantt-desc" name="description" x-model="newTask.description" rows="3" placeholder="Add details" class="field resize-none"></textarea>
+                            </div>
+
+                            @if(!empty($milestones) && count($milestones))
                                 <div>
-                                    <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Priority</label>
-                                    <select name="priority" x-model="newTask.priority" class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
-                                        <option value="low">Low</option>
-                                        <option value="medium" selected>Medium</option>
-                                        <option value="high">High</option>
-                                        <option value="urgent">Urgent</option>
+                                    <label for="gantt-milestone" class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Milestone <span class="text-tertiary dark:text-dark-tertiary font-normal">(optional)</span></label>
+                                    <select id="gantt-milestone" name="milestone_id" x-model="newTask.milestone_id" class="field min-h-[44px]">
+                                        <option value="">No milestone</option>
+                                        @foreach($milestones as $milestone)
+                                            <option value="{{ $milestone->id }}">{{ $milestone->name }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Status</label>
-                                    <select name="status" x-model="newTask.status" class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
-                                        <option value="planned" selected>Planned</option>
-                                        <option value="in_progress">In Progress</option>
-                                    </select>
-                                </div>
-                            </div>
+                            @endif
 
-                            <!-- Description -->
-                            <div>
-                                <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Description</label>
-                                <textarea name="description" x-model="newTask.description" rows="3"
-                                    placeholder="Task description..."
-                                    class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all resize-none"></textarea>
-                            </div>
-
-                            <!-- Milestone Selection (Optional) -->
-                            <div>
-                                <label class="block text-xs font-medium text-secondary dark:text-dark-secondary mb-1.5">Milestone (Optional)</label>
-                                <select name="milestone_id" x-model="newTask.milestone_id" class="w-full px-3 py-2 text-sm border border-border dark:border-dark-border rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all">
-                                    <option value="">No milestone</option>
-                                    @foreach($milestones ?? [] as $milestone)
-                                    <option value="{{ $milestone->id }}">{{ $milestone->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <!-- Error Message -->
-                            <div x-show="taskError" x-cloak class="p-3 rounded-lg bg-danger/10 text-danger text-xs">
+                            <div x-show="taskError" x-cloak class="p-3 rounded-xl bg-danger/10 text-danger text-sm" role="alert">
                                 <span x-text="taskError"></span>
                             </div>
 
-                            <!-- Actions -->
-                            <div class="flex items-center justify-end gap-3 pt-2">
-                                <button type="button" @click="closeTaskModal()" class="px-4 py-2 text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary border border-border dark:border-dark-border hover:bg-surface dark:hover:bg-dark-surface dark:bg-dark-surface rounded-lg transition-all">
+                            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
+                                <button type="button" @click="closeTaskModal()" class="press min-h-[44px] px-5 text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary rounded-xl hover:bg-surface dark:hover:bg-dark-surface">
                                     Cancel
                                 </button>
-                                <button type="submit" :disabled="taskSubmitting" class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-accent text-white hover:bg-amber-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                                    <svg x-show="!taskSubmitting" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                <button type="submit" :disabled="taskSubmitting || !newTask.title.trim()" class="press flex items-center justify-center gap-1.5 min-h-[44px] px-5 text-sm font-semibold rounded-xl bg-accent text-white hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed">
                                     <svg x-show="taskSubmitting" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                                    Create Task
+                                    <span x-text="taskSubmitting ? 'Adding…' : 'Add Task'">Add Task</span>
                                 </button>
                             </div>
                         </form>
                     </div>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -719,20 +550,65 @@
             </style>
             @endpush
         </div>
-    </div>
 
     @push('scripts')
     <script>
         const KANBAN_COLUMNS = {
             planned: { label: 'Planned', color: 'bg-info' },
             in_progress: { label: 'In Progress', color: 'bg-warning' },
-            waiting_review: { label: 'Review', color: 'bg-accent' },
+            waiting_review: { label: 'For Review', color: 'bg-accent' },
             revision: { label: 'Revision', color: 'bg-purple-500' },
             completed: { label: 'Completed', color: 'bg-success' }
         };
 
-        // Gantt Chart Component for index page
         document.addEventListener('alpine:init', () => {
+            window.taskRow = function({ id, status, progress }) {
+                const dots = { planned: 'bg-info', in_progress: 'bg-warning', waiting_review: 'bg-accent', revision: 'bg-purple-500', completed: 'bg-success', backlog: 'bg-tertiary' };
+                return {
+                    id, status, progress,
+                    open: false,
+                    saving: false,
+                    statusLabel() { return KANBAN_COLUMNS[this.status]?.label ?? this.status.replace('_', ' '); },
+                    statusDot() { return dots[this.status] ?? 'bg-tertiary'; },
+                    async toggleDone() {
+                        const prev = { status: this.status, progress: this.progress };
+                        const next = this.status === 'completed' ? 'in_progress' : 'completed';
+                        this.status = next;
+                        if (next === 'completed') this.progress = 100;
+                        this.saving = true;
+                        try {
+                            const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: next });
+                            if (data?.task) { this.status = data.task.status; this.progress = data.task.progress; }
+                        } catch (e) {
+                            Object.assign(this, prev);
+                        } finally {
+                            this.saving = false;
+                        }
+                    },
+                    async setProgress(value) {
+                        const prev = this.progress;
+                        this.progress = value;
+                        this.open = false;
+                        this.saving = true;
+                        try {
+                            await axios.put('/api/tasks/' + this.id + '/progress', { progress: value });
+                            if (value === 100 && this.status !== 'completed') {
+                                const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: 'completed' });
+                                if (data?.task) this.status = data.task.status;
+                            } else if (value > 0 && value < 100 && ['planned', 'backlog'].includes(this.status)) {
+                                const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: 'in_progress' });
+                                if (data?.task) this.status = data.task.status;
+                            }
+                        } catch (e) {
+                            this.progress = prev;
+                        } finally {
+                            this.saving = false;
+                        }
+                    },
+                };
+            };
+
+        // Gantt Chart Component for index page
             window.ganttChartApp = function(studentId) {
                 return {
                     loading: true,
@@ -748,11 +624,24 @@
                         'revision': '#8B5CF6',
                         'completed': '#10B981'
                     },
+                    priorityOptions: [
+                        { value: 'low',    label: 'Low',    text: '' },
+                        { value: 'medium', label: 'Medium', text: '!text-info' },
+                        { value: 'high',   label: 'High',   text: '!text-warning' },
+                        { value: 'urgent', label: 'Urgent', text: '!text-danger' },
+                    ],
+                    datePresets: [
+                        { label: 'Tomorrow',     days: 1 },
+                        { label: 'Next week',    days: 7 },
+                        { label: 'In 2 weeks',   days: 14 },
+                        { label: 'In 1 month',   days: 30 },
+                        { label: 'End of month', endOfMonth: true },
+                    ],
                     showTaskModal: false,
                     taskSubmitting: false,
                     taskError: '',
                     newTask: {
-                        name: '',
+                        title: '',
                         start_date: '',
                         due_date: '',
                         priority: 'medium',
@@ -901,7 +790,11 @@
                             '.gantt .grid-header { fill: #FAFAF9; stroke: #E5E5E4; }' +
                             '.gantt .grid-row { fill: transparent; }' +
                             '.gantt .grid-text { fill: #57534E; font-size: 11px; font-weight: 600; }' +
-                            '.gantt .tick { stroke: #E7E5E4; }';
+                            '.gantt .tick { stroke: #E7E5E4; }' +
+                            '.dark .gantt .grid-header { fill: #1C1C1E; stroke: #2C2C2E; }' +
+                            '.dark .gantt .grid-text, .dark .gantt .upper-text, .dark .gantt .lower-text { fill: #86868B; }' +
+                            '.dark .gantt .tick, .dark .gantt .row-line { stroke: #2C2C2E; }' +
+                            '.dark .gantt .today-highlight { fill: rgba(255,159,10,0.12); }';
                     },
 
                     formatDateRange(start, end) {
@@ -918,6 +811,16 @@
 
                     refresh() {
                         this.loadTasks().then(() => this.$nextTick(() => this.renderGantt()));
+                    },
+
+                    applyDuePreset(preset) {
+                        const fmt = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+                        const now = new Date();
+                        const target = preset.endOfMonth
+                            ? new Date(now.getFullYear(), now.getMonth() + 1, 0)
+                            : new Date(now.getFullYear(), now.getMonth(), now.getDate() + (preset.days || 0));
+                        if (!this.newTask.start_date) this.newTask.start_date = fmt(now);
+                        this.newTask.due_date = fmt(target);
                     },
 
                     // Task Modal Functions
@@ -939,7 +842,7 @@
 
                         // Focus on name field after modal opens
                         this.$nextTick(() => {
-                            document.querySelector('input[name="name"]')?.focus();
+                            document.querySelector('input[name="title"]')?.focus();
                         });
                     },
 
@@ -951,7 +854,7 @@
 
                     resetTaskForm() {
                         this.newTask = {
-                            name: '',
+                            title: '',
                             start_date: '',
                             due_date: '',
                             priority: 'medium',

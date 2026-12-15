@@ -69,7 +69,7 @@
                         type="text"
                         x-model="searchQuery"
                         placeholder="Search chats..."
-                        class="w-full pl-8 pr-3 py-2 text-xs bg-surface dark:bg-dark-surface border border-border dark:border-dark-border rounded-lg text-primary dark:text-dark-primary placeholder-tertiary dark:placeholder-dark-tertiary focus:border-accent dark:focus:border-dark-accent focus:ring-1 focus:ring-accent/20 outline-none transition-colors"
+                        class="field !pl-8 !py-2 !text-sm !rounded-xl !bg-surface dark:!bg-dark-surface"
                     >
                 </div>
             </div>
@@ -96,10 +96,10 @@
 
                 <template x-for="(group, label) in groupedFilteredConversations()" :key="label">
                     <div>
-                        <p class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-tertiary dark:text-dark-tertiary" x-text="label"></p>
+                        <p class="px-3 pt-4 pb-1.5 text-xs font-semibold text-secondary dark:text-dark-secondary" x-text="label"></p>
                         <template x-for="conv in group" :key="conv.id">
                             <div
-                                class="group flex items-center gap-2 rounded-xl px-3 py-2.5 cursor-pointer transition-all duration-150"
+                                class="group press flex items-center gap-2.5 rounded-xl px-3 min-h-[44px] cursor-pointer"
                                 :class="currentConversationId === conv.id
                                     ? 'bg-accent/10 dark:bg-dark-accent/10 shadow-sm'
                                     : 'hover:bg-surface dark:hover:bg-dark-surface'"
@@ -109,14 +109,15 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                                 </svg>
                                 <span
-                                    class="flex-1 truncate text-xs leading-snug"
+                                    class="flex-1 truncate text-sm leading-snug"
                                     :class="currentConversationId === conv.id ? 'text-accent dark:text-dark-accent font-semibold' : 'text-primary dark:text-dark-primary'"
                                     x-text="conv.title"
                                 ></span>
                                 <button
                                     type="button"
                                     @click.stop="deleteConversation(conv.id)"
-                                    class="opacity-0 group-hover:opacity-100 shrink-0 p-1 rounded-lg text-tertiary dark:text-dark-tertiary hover:text-danger dark:hover:text-dark-danger hover:bg-danger/10 transition-all"
+                                    aria-label="Delete chat"
+                                    class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 shrink-0 p-2 -mr-1.5 rounded-lg text-tertiary dark:text-dark-tertiary hover:text-danger dark:hover:text-dark-danger hover:bg-danger/10 transition-all"
                                 >
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -132,7 +133,7 @@
             <div class="px-3 py-3 border-t border-border dark:border-dark-border shrink-0">
                 <button
                     @click="newChat(); sidebarOpen = false"
-                    class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium bg-accent text-white hover:bg-amber-700 transition-colors shadow-sm"
+                    class="press w-full flex items-center justify-center gap-2 px-3 min-h-[44px] rounded-xl text-sm font-semibold bg-accent text-white hover:bg-amber-700 shadow-sm"
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -146,22 +147,23 @@
         <div class="flex-1 flex flex-col min-w-0">
 
             {{-- Chat Topbar --}}
-            <div class="flex items-center justify-between px-3 sm:px-4 py-3 border-b border-border dark:border-dark-border shrink-0">
+            <div class="glass flex items-center justify-between px-3 sm:px-4 py-2.5 border-b border-border/70 dark:border-dark-border/70 shrink-0">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                     {{-- Mobile sidebar toggle --}}
-                    <button @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 -ml-1 rounded-xl text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface hover:text-primary dark:hover:text-dark-primary transition-colors shrink-0">
+                    <button @click="sidebarOpen = !sidebarOpen" aria-label="Show chats" class="lg:hidden p-2.5 -ml-1 rounded-xl text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface hover:text-primary dark:hover:text-dark-primary transition-colors shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-medium text-primary dark:text-dark-primary truncate" x-text="currentTitle || 'New Chat'"></h3>
-                        <p class="text-[10px] text-tertiary dark:text-dark-tertiary mt-0.5 hidden sm:block" x-show="messages.length > 0" x-text="messages.length + ' message' + (messages.length !== 1 ? 's' : '')"></p>
+                        <p class="text-xs text-tertiary dark:text-dark-tertiary mt-0.5" x-show="messages.length > 0" x-text="scopeLabel() + ' · ' + messages.length + ' message' + (messages.length !== 1 ? 's' : '')"></p>
                     </div>
                 </div>
                 <button
                     @click="newChat()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface border border-border dark:border-dark-border transition-colors shrink-0"
+                    aria-label="New chat"
+                    class="press inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-3 rounded-xl text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface border border-border dark:border-dark-border transition-colors shrink-0"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -192,8 +194,16 @@
                             </div>
                         </div>
 
-                        <h2 class="text-lg sm:text-xl font-semibold text-primary dark:text-dark-primary mb-1.5">How can I help you today?</h2>
-                        <p class="text-xs sm:text-sm text-secondary dark:text-dark-secondary mb-6 sm:mb-8 leading-relaxed max-w-sm">Ask about research planning, writing, methodology, or upload a document to analyse.</p>
+                        <h2 class="text-xl sm:text-2xl font-semibold text-primary dark:text-dark-primary mb-1.5">How can I help you today?</h2>
+                        <p class="text-sm text-secondary dark:text-dark-secondary mb-5 leading-relaxed max-w-sm">Ask about research planning, writing, methodology, or attach a document to analyse.</p>
+
+                        <div class="w-full overflow-x-auto scrollbar-thin -mx-2 px-2 mb-5">
+                            <div class="seg" role="tablist" aria-label="Conversation focus">
+                                <template x-for="opt in scopes" :key="opt.value">
+                                    <button type="button" role="tab" @click="scope = opt.value" :aria-selected="scope === opt.value ? 'true' : 'false'" class="press min-h-[36px]" x-text="opt.label"></button>
+                                </template>
+                            </div>
+                        </div>
 
                         {{-- Quick actions --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 w-full">
@@ -201,7 +211,7 @@
                                 <button
                                     type="button"
                                     @click="input = action.prompt; $nextTick(() => $refs.inputField.focus())"
-                                    class="text-left rounded-xl border border-border dark:border-dark-border bg-card dark:bg-dark-card px-3.5 py-3 hover:border-accent/30 hover:bg-accent/5 dark:hover:bg-dark-accent/10 transition-all group active:scale-[0.98]"
+                                    class="press text-left rounded-2xl border border-border dark:border-dark-border bg-card dark:bg-dark-card px-4 py-3.5 min-h-[56px] hover:border-accent/30 hover:bg-accent/5 dark:hover:bg-dark-accent/10 group"
                                 >
                                     <div class="flex items-start gap-2.5">
                                         <div class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-accent/20 transition-colors">
@@ -210,8 +220,8 @@
                                             </svg>
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="text-xs font-medium text-primary dark:text-dark-primary group-hover:text-accent dark:group-hover:text-dark-accent transition-colors leading-snug" x-text="action.label"></p>
-                                            <p class="text-[10px] text-tertiary dark:text-dark-tertiary mt-0.5 leading-relaxed line-clamp-2" x-text="action.hint"></p>
+                                            <p class="text-sm font-medium text-primary dark:text-dark-primary group-hover:text-accent dark:group-hover:text-dark-accent transition-colors leading-snug" x-text="action.label"></p>
+                                            <p class="text-xs text-tertiary dark:text-dark-tertiary mt-0.5 leading-relaxed line-clamp-2" x-text="action.hint"></p>
                                         </div>
                                     </div>
                                 </button>
@@ -237,18 +247,18 @@
 
                         <div
                             :class="{
-                                'max-w-[85%] sm:max-w-[75%] bg-primary dark:bg-dark-primary text-white rounded-2xl rounded-br-md px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-sm': msg.role === 'user',
-                                'flex-1 min-w-0 max-w-full sm:max-w-[85%]': msg.role === 'assistant',
+                                'max-w-[85%] sm:max-w-[75%] bg-accent text-white rounded-[20px] rounded-br-md px-4 py-2.5 shadow-sm': msg.role === 'user',
+                                'min-w-0 max-w-[88%] sm:max-w-[80%] bg-surface dark:bg-dark-surface border border-border/60 dark:border-dark-border/60 rounded-[20px] rounded-bl-md px-4 py-3': msg.role === 'assistant',
                             }"
                         >
                             <div
-                                class="text-[13px] sm:text-sm leading-relaxed break-words"
+                                class="text-[15px] sm:text-sm leading-[1.55] break-words"
                                 :class="msg.role === 'assistant' ? 'message-content text-primary dark:text-dark-primary' : ''"
                                 x-html="renderMessage(msg.content)"
                             ></div>
                             <p
                                 class="text-[10px] mt-1.5 select-none"
-                                :class="msg.role === 'user' ? 'text-white/40 text-right' : 'text-tertiary dark:text-dark-tertiary'"
+                                :class="msg.role === 'user' ? 'text-white/70 text-right' : 'text-tertiary dark:text-dark-tertiary'"
                                 x-text="formatTime(msg.created_at)"
                             ></p>
                         </div>
@@ -273,7 +283,12 @@
             </div>
 
             {{-- ===== INPUT AREA ===== --}}
-            <div class="shrink-0 border-t border-border dark:border-dark-border bg-card dark:bg-dark-card px-3 sm:px-4 py-3 sm:py-4">
+            <div class="glass shrink-0 border-t border-border/70 dark:border-dark-border/70 px-3 sm:px-4 pt-3 pb-3 sm:pb-4">
+
+                <div x-show="uploadError" x-cloak class="mb-2.5 flex items-start gap-2 rounded-xl bg-danger-light dark:bg-dark-danger-light px-3 py-2 text-xs text-danger dark:text-dark-danger">
+                    <span class="flex-1" x-text="uploadError"></span>
+                    <button type="button" @click="uploadError = ''" aria-label="Dismiss" class="font-semibold">&times;</button>
+                </div>
 
                 {{-- Attached context files chips --}}
                 <div class="mb-2.5 flex flex-wrap gap-1.5 sm:gap-2" x-show="contextFiles.length > 0" x-cloak>
@@ -309,7 +324,8 @@
                         @click="$refs.fileInput.click()"
                         :disabled="uploadingFiles"
                         title="Attach document for analysis"
-                        class="p-2 sm:p-2.5 rounded-xl border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:text-accent dark:hover:text-dark-accent hover:border-accent/40 transition-colors disabled:opacity-50 shrink-0 mb-px active:scale-95"
+                        aria-label="Attach document"
+                        class="press w-11 h-11 flex items-center justify-center rounded-full bg-surface dark:bg-dark-surface border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:text-accent dark:hover:text-dark-accent hover:border-accent/40 disabled:opacity-50 shrink-0"
                     >
                         <template x-if="!uploadingFiles">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -330,8 +346,8 @@
                             x-ref="inputField"
                             x-model="input"
                             rows="1"
-                            placeholder="Ask anything..."
-                            class="w-full resize-none rounded-xl border border-border dark:border-dark-border bg-surface dark:bg-dark-surface px-3 sm:px-4 py-2.5 pr-11 text-[13px] sm:text-sm text-primary dark:text-dark-primary placeholder-tertiary dark:placeholder-dark-tertiary focus:border-accent dark:focus:border-dark-accent focus:ring-1 focus:ring-accent/30 outline-none transition-all max-h-32 sm:max-h-40 overflow-y-auto scrollbar-thin"
+                            :placeholder="'Message ' + scopeLabel() + ' assistant…'"
+                            class="w-full block resize-none rounded-[22px] border border-border dark:border-dark-border bg-white dark:bg-dark-card px-4 py-[11px] pr-12 min-h-[44px] text-[15px] sm:text-sm leading-snug text-primary dark:text-dark-primary placeholder-tertiary dark:placeholder-dark-tertiary focus:border-accent dark:focus:border-dark-accent focus:ring-1 focus:ring-accent/30 outline-none transition-all max-h-32 sm:max-h-40 overflow-y-auto scrollbar-thin"
                             :disabled="loading"
                             @keydown.enter="if(!$event.shiftKey){ $event.preventDefault(); send(); }"
                             @input="autoResize($el)"
@@ -340,7 +356,8 @@
                             type="button"
                             @click="send()"
                             :disabled="loading || !input.trim()"
-                            class="absolute right-1.5 sm:right-2 bottom-1.5 sm:bottom-2 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-accent text-white hover:bg-amber-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all active:scale-90"
+                            aria-label="Send message"
+                            class="absolute right-1.5 bottom-1.5 w-8 h-8 flex items-center justify-center rounded-full bg-accent text-white hover:bg-amber-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all active:scale-90"
                         >
                             <template x-if="!loading">
                                 <svg class="w-3.5 sm:w-4 h-3.5 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -356,8 +373,7 @@
                         </button>
                     </div>
                 </div>
-                <p class="mt-2 text-[10px] text-tertiary dark:text-dark-tertiary text-center hidden sm:block">Press Enter to send &middot; Shift+Enter for new line &middot; Attach documents for context</p>
-                <p class="mt-1.5 text-[10px] text-tertiary dark:text-dark-tertiary text-center sm:hidden">Enter to send &middot; Attach files for context</p>
+                <p class="mt-2 text-[11px] text-tertiary dark:text-dark-tertiary text-center hidden sm:block">Enter to send &middot; Shift+Enter for a new line</p>
             </div>
         </div>
     </div>
@@ -408,8 +424,8 @@
         .dark .message-content th, .dark .message-content td { border-color: rgba(255,255,255,0.1); }
 
         /* Fade-in animation */
-        .animate-fade-in { animation: fadeIn 0.2s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 
         /* Line clamp */
         .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -455,6 +471,15 @@
             uploadingFiles: false,
             sidebarOpen: false,
             searchQuery: '',
+            uploadError: '',
+            scope: 'general',
+            scopes: [
+                { value: 'general', label: 'General' },
+                { value: 'planning', label: 'Planning' },
+                { value: 'proposal', label: 'Proposal' },
+                { value: 'analysis', label: 'Analysis' },
+                { value: 'writing', label: 'Writing' },
+            ],
 
             quickActions: [
                 { label: 'Summarize a document', hint: 'Attach a file and get a clear summary with key points', prompt: 'Please summarize the attached document and highlight the key points.' },
@@ -469,6 +494,10 @@
                 if (window.innerWidth >= 1024) {
                     this.sidebarOpen = true;
                 }
+            },
+
+            scopeLabel() {
+                return (this.scopes.find(s => s.value === this.scope) || { label: 'Research' }).label;
             },
 
             filteredConversations() {
@@ -513,6 +542,8 @@
                 this.messages = [];
                 this.contextFiles = [];
                 this.input = '';
+                this.scope = 'general';
+                this.uploadError = '';
             },
 
             async loadConversation(id) {
@@ -521,6 +552,7 @@
                     this.messages = res.data.messages;
                     this.currentConversationId = res.data.conversation.id;
                     this.currentTitle = res.data.conversation.title;
+                    this.scope = res.data.conversation.scope || 'general';
                     this.contextFiles = [];
                     this.$nextTick(() => this.scrollToBottom());
                 } catch(e) { console.error('Failed to load conversation:', e); }
@@ -539,6 +571,7 @@
                 const files = Array.from(event.target.files || []);
                 if (!files.length) return;
                 this.uploadingFiles = true;
+                this.uploadError = '';
                 try {
                     for (const file of files) {
                         const formData = new FormData();
@@ -552,7 +585,7 @@
                     }
                 } catch(e) {
                     const msg = e.response?.data?.message || e.response?.data?.errors?.file?.[0] || 'Upload failed.';
-                    alert(msg);
+                    this.uploadError = msg;
                 } finally {
                     this.uploadingFiles = false;
                     event.target.value = '';
@@ -574,7 +607,7 @@
                     try {
                         const res = await axios.post('/api/ai/conversations', {
                             title: content.substring(0, 60) + (content.length > 60 ? '\u2026' : ''),
-                            scope: 'general',
+                            scope: this.scope,
                             ai_context_files: this.contextFiles.map(f => f.id),
                         });
                         this.currentConversationId = res.data.id;

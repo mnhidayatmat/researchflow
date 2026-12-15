@@ -1,18 +1,16 @@
-<x-layouts.app title="Add Publication Track">
-    <x-slot:header>Add Publication Track</x-slot:header>
+<x-layouts.app title="Add Publication">
+    <x-slot:header>Add Publication</x-slot:header>
 
-    <div class="max-w-5xl mx-auto">
-        <div class="flex items-center justify-between mb-6">
-            <div>
-                <p class="text-sm text-secondary dark:text-dark-secondary">{{ $student->user->name }}'s journal submission tracker</p>
-            </div>
-        </div>
+    <div class="max-w-3xl">
+        <nav class="flex items-center gap-1.5 text-xs text-secondary dark:text-dark-secondary mb-4">
+            <a href="{{ route('publications.index', $student) }}" class="hover:text-primary dark:hover:text-dark-primary">Publications</a>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <span class="text-primary dark:text-dark-primary">New publication</span>
+        </nav>
 
-        <x-card title="Publication Details" subtitle="Track submission stage, rejection rounds, and reviewer input.">
-            <form method="POST" action="{{ route('publications.store', $student) }}">
-                @csrf
-                @include('publications._form')
-            </form>
-        </x-card>
+        <form method="POST" action="{{ route('publications.store', $student) }}">
+            @csrf
+            @include('publications._form')
+        </form>
     </div>
 </x-layouts.app>

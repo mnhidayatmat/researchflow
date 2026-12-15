@@ -40,7 +40,7 @@ class GrantController extends Controller
         $stats = [
             'total' => (clone $statsQuery)->count(),
             'submitted' => (clone $statsQuery)->whereNotNull('submission_date')->count(),
-            'open' => (clone $statsQuery)->whereIn('stage', ['draft', 'waiting to open', 'preparing', 'submitted'])->count(),
+            'open' => (clone $statsQuery)->whereIn('stage', ['draft', 'waiting_open', 'preparing', 'submitted', 'under_review'])->count(),
             'total_amount' => (float) ((clone $statsQuery)->sum('amount') ?? 0),
         ];
 

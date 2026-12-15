@@ -1,98 +1,122 @@
 <x-layouts.app :title="$collaborator->name">
     <x-slot:header>Collaborator Detail</x-slot:header>
 
-    <div class="space-y-6">
-        <div class="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div class="min-w-0">
-                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">{{ $collaborator->name }}</h2>
-                <p class="mt-0.5 sm:mt-1 text-xs sm:text-sm text-secondary dark:text-dark-secondary truncate">{{ $collaborator->institution_name }}</p>
+    <div class="space-y-8 max-w-4xl">
+        <div>
+            <div class="flex items-center justify-between mb-4">
+                <a href="{{ route('supervisor.collaborators.index') }}" class="inline-flex items-center gap-1 -ml-1 text-[13px] font-medium text-accent hover:text-amber-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    Collaborators
+                </a>
+                <a href="{{ route('supervisor.collaborators.edit', $collaborator) }}" class="press px-4 py-1.5 rounded-full bg-surface dark:bg-dark-surface border border-border dark:border-dark-border text-[13px] font-semibold text-primary dark:text-dark-primary hover:bg-border-light">Edit</a>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <x-button href="{{ route('supervisor.collaborators.edit', $collaborator) }}" variant="secondary" size="sm" class="flex-1 justify-center sm:flex-none">Edit</x-button>
-                <form method="POST" action="{{ route('supervisor.collaborators.destroy', $collaborator) }}" onsubmit="return confirm('Delete this collaborator record?');" class="flex-1 sm:flex-none">
-                    @csrf
-                    @method('DELETE')
-                    <x-button type="submit" variant="danger" size="sm" class="w-full justify-center sm:w-auto">Delete</x-button>
-                </form>
-            </div>
-        </div>
 
-        <div class="grid gap-6 lg:grid-cols-3">
-            <div class="space-y-6 lg:col-span-2">
-                <x-card>
-                    <div class="grid gap-4 md:grid-cols-2">
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Category</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->category_label }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Position / Title</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->position_title ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">University / Organization</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->institution_name }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Country</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->country ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Department</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->department ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Faculty</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->faculty ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Working Email</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->working_email }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Phone Number</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->phone_number ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Expertise</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->expertise_area ?: 'Not set' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Field</p>
-                            <p class="mt-1 text-sm font-medium text-primary dark:text-dark-primary">{{ $collaborator->research_field ?: 'Not set' }}</p>
-                        </div>
-                    </div>
+            {{-- Contact card header --}}
+            <header class="flex flex-col items-center text-center">
+                <x-avatar :name="$collaborator->name" size="2xl" />
+                <h2 class="mt-3 text-xl sm:text-2xl font-semibold text-primary dark:text-dark-primary">{{ $collaborator->name }}</h2>
+                <p class="mt-0.5 text-sm text-secondary dark:text-dark-secondary">{{ collect([$collaborator->position_title, $collaborator->institution_name])->filter()->implode(' · ') }}</p>
 
-                    @if($collaborator->notes)
-                        <div class="mt-5 border-t border-border dark:border-dark-border pt-4">
-                            <p class="text-[10px] uppercase tracking-wide text-tertiary dark:text-dark-tertiary">Notes</p>
-                            <p class="mt-2 whitespace-pre-line text-sm leading-6 text-primary dark:text-dark-primary">{{ $collaborator->notes }}</p>
-                        </div>
+                <div class="mt-5 flex items-center gap-3">
+                    <a href="mailto:{{ $collaborator->working_email }}" class="press flex flex-col items-center gap-1 w-20 py-2.5 rounded-xl bg-card dark:bg-dark-card border border-border dark:border-dark-border text-accent hover:bg-surface dark:hover:bg-dark-surface">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span class="text-[11px] font-medium">Email</span>
+                    </a>
+                    @if($collaborator->phone_number)
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $collaborator->phone_number) }}" class="press flex flex-col items-center gap-1 w-20 py-2.5 rounded-xl bg-card dark:bg-dark-card border border-border dark:border-dark-border text-accent hover:bg-surface dark:hover:bg-dark-surface">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            <span class="text-[11px] font-medium">Call</span>
+                        </a>
                     @endif
-                </x-card>
+                </div>
+            </header>
+        </div>
+
+        <div class="grid gap-8 lg:gap-6 lg:grid-cols-2">
+            <div class="space-y-8">
+                <section>
+                    <h3 class="section-label">Contact</h3>
+                    <dl class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border text-sm">
+                        <div class="px-4 py-3">
+                            <dt class="text-xs text-secondary dark:text-dark-secondary">Working email</dt>
+                            <dd class="mt-0.5"><a href="mailto:{{ $collaborator->working_email }}" class="text-accent hover:text-amber-700 break-all">{{ $collaborator->working_email }}</a></dd>
+                        </div>
+                        <div class="px-4 py-3">
+                            <dt class="text-xs text-secondary dark:text-dark-secondary">Phone</dt>
+                            <dd class="mt-0.5 text-primary dark:text-dark-primary tabular-nums">{{ $collaborator->phone_number ?: '—' }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section>
+                    <h3 class="section-label">Affiliation</h3>
+                    <dl class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border text-sm">
+                        @foreach([
+                            'Category' => $collaborator->category_label,
+                            'Organization' => $collaborator->institution_name,
+                            'Faculty' => $collaborator->faculty,
+                            'Department' => $collaborator->department,
+                            'Country' => $collaborator->country,
+                        ] as $label => $value)
+                            <div class="flex items-center justify-between gap-4 px-4 py-3">
+                                <dt class="text-secondary dark:text-dark-secondary shrink-0">{{ $label }}</dt>
+                                <dd class="text-right {{ $value ? 'text-primary dark:text-dark-primary' : 'text-tertiary' }}">{{ $value ?: '—' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
             </div>
 
-            <div class="space-y-6">
-                <x-card>
-                    <div class="space-y-3">
-                        <h3 class="text-sm font-semibold text-primary dark:text-dark-primary">Usage</h3>
-                        <div class="space-y-2 text-sm text-primary dark:text-dark-primary">
-                            <div class="flex items-center justify-between rounded-xl bg-surface/70 px-3 py-2">
-                                <span>Grant collaborator</span>
-                                <span>{{ $collaborator->suitable_for_grant ? 'Yes' : 'No' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl bg-surface/70 px-3 py-2">
-                                <span>Paper co-researcher</span>
-                                <span>{{ $collaborator->suitable_for_publication ? 'Yes' : 'No' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl bg-surface/70 px-3 py-2">
-                                <span>Suggested reviewer</span>
-                                <span>{{ $collaborator->suggested_reviewer ? 'Yes' : 'No' }}</span>
-                            </div>
+            <div class="space-y-8">
+                <section>
+                    <h3 class="section-label">Research</h3>
+                    <dl class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border text-sm">
+                        <div class="px-4 py-3">
+                            <dt class="text-xs text-secondary dark:text-dark-secondary">Expertise</dt>
+                            <dd class="mt-0.5 {{ $collaborator->expertise_area ? 'text-primary dark:text-dark-primary' : 'text-tertiary' }}">{{ $collaborator->expertise_area ?: '—' }}</dd>
                         </div>
-                    </div>
-                </x-card>
+                        <div class="px-4 py-3">
+                            <dt class="text-xs text-secondary dark:text-dark-secondary">Field</dt>
+                            <dd class="mt-0.5 {{ $collaborator->research_field ? 'text-primary dark:text-dark-primary' : 'text-tertiary' }}">{{ $collaborator->research_field ?: '—' }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section>
+                    <h3 class="section-label">Suitable for</h3>
+                    <ul class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border text-sm">
+                        @foreach([
+                            'Grant collaborator' => $collaborator->suitable_for_grant,
+                            'Paper co-researcher' => $collaborator->suitable_for_publication,
+                            'Suggested reviewer' => $collaborator->suggested_reviewer,
+                        ] as $label => $on)
+                            <li class="flex items-center justify-between gap-4 px-4 py-3">
+                                <span class="text-primary dark:text-dark-primary">{{ $label }}</span>
+                                @if($on)
+                                    <svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="Yes"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M5 13l4 4L19 7"/></svg>
+                                @else
+                                    <span class="text-tertiary" aria-label="No">—</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
             </div>
         </div>
+
+        @if($collaborator->notes)
+            <section>
+                <h3 class="section-label">Notes</h3>
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border px-4 py-3.5">
+                    <p class="whitespace-pre-line text-sm leading-relaxed text-primary dark:text-dark-primary">{{ $collaborator->notes }}</p>
+                </div>
+            </section>
+        @endif
+
+        <form method="POST" action="{{ route('supervisor.collaborators.destroy', $collaborator) }}" onsubmit="return confirm('Delete this contact? This cannot be undone.');">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="w-full bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border px-4 py-3 text-sm font-medium text-danger hover:bg-danger/5 transition-colors">Delete Contact</button>
+        </form>
     </div>
 </x-layouts.app>

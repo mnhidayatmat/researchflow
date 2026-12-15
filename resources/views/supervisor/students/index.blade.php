@@ -46,249 +46,161 @@
         };
     @endphp
 
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h2 class="text-base font-semibold text-primary">{{ $pageTitle }}</h2>
-            <p class="mt-0.5 text-xs text-secondary">
+    @php
+        $statusFilters = ['' => 'All', 'active' => 'Active', 'on_hold' => 'On Hold', 'completed' => 'Completed'];
+        $programmes = $students->pluck('programme')->unique('id')->filter();
+    @endphp
+
+    <div class="space-y-6">
+        <header class="flex flex-col gap-1">
+            @if($targetLabel)
+                <a href="{{ route('supervisor.students.index') }}" class="inline-flex items-center gap-1 -ml-1 text-[13px] font-medium text-accent hover:text-amber-700 w-fit">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    My Students
+                </a>
+            @endif
+            <h2 class="text-xl font-semibold text-primary dark:text-dark-primary">{{ $pageTitle }}</h2>
+            <p class="text-sm text-secondary dark:text-dark-secondary">
                 @if($targetLabel)
-                    Choose a student to continue to their {{ $targetLabel }} workspace
+                    Choose a student to {{ lcfirst($targetMeta['verb']) }}.
                 @else
-                    Students under your supervision
+                    Students under your supervision.
                 @endif
             </p>
-        </div>
-    </div>
+        </header>
 
-    @if($targetLabel)
-        <div class="mb-5 rounded-2xl border border-border bg-gradient-to-r from-white via-surface/60 to-white px-5 py-4">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex items-start gap-3">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl border bg-gradient-to-br {{ $targetMeta['accent'] }}">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="{{ $targetMeta['icon'] }}"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-semibold text-primary">{{ ucfirst($targetLabel) }} Picker</p>
-                        <p class="mt-0.5 text-xs text-secondary">{{ $targetMeta['verb'] }}. Student details stay in the main My Students page.</p>
-                    </div>
-                </div>
-                <a href="{{ route('supervisor.students.index') }}" class="inline-flex items-center gap-2 text-xs font-medium text-secondary hover:text-primary">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                    </svg>
-                    Back to My Students
-                </a>
-            </div>
-        </div>
-    @endif
-
-    <x-card class="mb-4">
-        <form method="GET" action="{{ route('supervisor.students.index') }}" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        {{-- Toolbar --}}
+        <form method="GET" action="{{ route('supervisor.students.index') }}" x-data class="flex flex-col gap-3 lg:flex-row lg:items-center">
             @if($target)
                 <input type="hidden" name="target" value="{{ $target }}">
             @endif
-            <div class="w-full min-w-0 flex-1 sm:min-w-[220px]">
-                <label class="mb-1 block text-xs font-medium text-secondary dark:text-dark-secondary">Search</label>
-                <input
-                    type="text"
-                    name="search"
-                    value="{{ request('search') }}"
-                    placeholder="{{ $targetLabel ? 'Search by student name...' : 'Search by name or research title...' }}"
-                    class="w-full rounded-lg border border-border dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 sm:py-2 text-sm text-primary dark:text-dark-primary placeholder-secondary/50 outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30"
-                >
-            </div>
-            <div class="grid grid-cols-2 gap-3 sm:contents">
-                <div class="sm:min-w-[140px]">
-                    <label class="mb-1 block text-xs font-medium text-secondary dark:text-dark-secondary">Programme</label>
-                    <select name="programme_id" class="w-full rounded-lg border border-border dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 sm:py-2 text-sm text-primary dark:text-dark-primary outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30">
-                        <option value="">All</option>
-                        @foreach($students->pluck('programme')->unique('id')->filter() as $programme)
-                            <option value="{{ $programme->id }}" {{ request('programme_id') == $programme->id ? 'selected' : '' }}>
-                                {{ $programme->code }}
-                            </option>
+            <input type="hidden" name="status" value="{{ request('status') }}">
+            <label class="search-field flex-1 min-w-0">
+                <span class="sr-only">Search students</span>
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/></svg>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ $targetLabel ? 'Search by name' : 'Search by name or research title' }}" enterkeyhint="search">
+            </label>
+            <div class="flex items-center gap-2 overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
+                <div class="seg shrink-0" role="tablist" aria-label="Filter by status">
+                    @foreach($statusFilters as $value => $label)
+                        <a href="{{ route('supervisor.students.index', array_filter(array_merge(request()->only(['search', 'programme_id', 'target']), ['status' => $value]))) }}"
+                           role="tab" aria-selected="{{ (string) request('status', '') === (string) $value ? 'true' : 'false' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+                @if($programmes->count() > 1)
+                    <select name="programme_id" @change="$el.form.submit()" aria-label="Programme" class="field !w-auto !py-[7px] !text-[13px] shrink-0">
+                        <option value="">All programmes</option>
+                        @foreach($programmes as $programme)
+                            <option value="{{ $programme->id }}" @selected(request('programme_id') == $programme->id)>{{ $programme->code }}</option>
                         @endforeach
                     </select>
-                </div>
-                <div class="sm:min-w-[130px]">
-                    <label class="mb-1 block text-xs font-medium text-secondary dark:text-dark-secondary">Status</label>
-                    <select name="status" class="w-full rounded-lg border border-border dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 sm:py-2 text-sm text-primary dark:text-dark-primary outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30">
-                        <option value="">All</option>
-                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
-                        <option value="on_hold" {{ request('status') === 'on_hold' ? 'selected' : '' }}>On Hold</option>
-                        <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
-                    </select>
-                </div>
-            </div>
-            <div class="flex w-full gap-2 sm:w-auto">
-                <x-button type="submit" variant="primary" size="sm" class="flex-1 justify-center sm:flex-none">Filter</x-button>
-                @if(request()->hasAny(['search', 'programme_id', 'status']))
-                    <x-button href="{{ route('supervisor.students.index', array_filter(['target' => $target])) }}" variant="secondary" size="sm" class="flex-1 justify-center sm:flex-none">Clear</x-button>
+                @endif
+                @if(request()->hasAny(['search', 'programme_id', 'status']) && request()->anyFilled(['search', 'programme_id', 'status']))
+                    <a href="{{ route('supervisor.students.index', array_filter(['target' => $target])) }}" class="shrink-0 px-2 text-[13px] font-medium text-accent hover:text-amber-700">Clear</a>
                 @endif
             </div>
         </form>
-    </x-card>
 
-    @if($pendingApprovals->count() > 0)
-    <div class="bg-card dark:bg-dark-card rounded-2xl border border-warning/40 overflow-hidden mb-6">
-        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-warning/20 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-warning/10 flex items-center justify-center">
-                    <svg class="w-5 h-5 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-primary dark:text-dark-primary">Pending Student Approvals</h3>
-                    <p class="text-[10px] text-secondary dark:text-dark-secondary mt-0.5">Students awaiting your approval to join your supervision</p>
-                </div>
+        @if($pendingApprovals->count() > 0)
+        <section>
+            <div class="flex items-center justify-between">
+                <h3 class="section-label">Awaiting your approval</h3>
+                <span class="mb-2 px-2 py-0.5 rounded-full bg-warning/10 text-warning text-[11px] font-semibold tabular-nums">{{ $pendingApprovals->count() }}</span>
             </div>
-            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning/10 text-warning text-xs font-semibold">
-                <div class="w-1.5 h-1.5 rounded-full bg-warning animate-pulse"></div>
-                {{ $pendingApprovals->count() }}
-            </div>
-        </div>
-        <div class="divide-y divide-border dark:divide-dark-border">
-            @foreach($pendingApprovals as $pending)
-            @php
-                $isMainSv = $pending->supervisor_id === auth()->id();
-                $roleLabel = $isMainSv ? 'Supervisor' : 'Co-Supervisor';
-                $approveUrl = URL::temporarySignedRoute('supervisor.student.approve', now()->addDays(7), ['student' => $pending->id, 'role' => $isMainSv ? 'supervisor' : 'cosupervisor']);
-                $denyUrl    = URL::temporarySignedRoute('supervisor.student.deny',   now()->addDays(7), ['student' => $pending->id, 'role' => $isMainSv ? 'supervisor' : 'cosupervisor']);
-            @endphp
-            <div class="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
-                <div class="relative shrink-0">
-                    <x-avatar :name="$pending->user->name" size="md" />
-                </div>
-                <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $pending->user->name }}</p>
-                    <p class="text-xs text-secondary dark:text-dark-secondary">{{ $pending->programme_name ?? '—' }}</p>
-                    <span class="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning mt-1">{{ $roleLabel }}</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="{{ $approveUrl }}"
-                       class="px-3 py-1.5 rounded-lg bg-success/10 text-success text-xs font-semibold hover:bg-success/20 transition-colors">
-                        Approve
-                    </a>
-                    <a href="{{ $denyUrl }}"
-                       class="px-3 py-1.5 rounded-lg bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary text-xs font-medium hover:bg-border dark:hover:bg-dark-border transition-colors">
-                        Decline
-                    </a>
-                </div>
-            </div>
-            @endforeach
-        </div>
-    </div>
-    @endif
-
-    @if($students->isEmpty())
-        <x-card>
-            <div class="py-12 text-center text-secondary">
-                <svg class="mx-auto mb-3 h-10 w-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <p class="text-sm font-medium">No students assigned</p>
-                <p class="mt-1 text-xs">Students will appear here once assigned to you</p>
-            </div>
-        </x-card>
-    @else
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach($students as $student)
+            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+                @foreach($pendingApprovals as $pending)
                 @php
-                    $studentRoute = match ($target) {
-                        'tasks' => route('tasks.index', $student),
-                        'reports' => route('reports.index', $student),
-                        'meetings' => route('meetings.index', $student),
-                        'publications' => route('publications.index', $student),
-                        default => route('supervisor.students.show', $student),
-                    };
+                    $isMainSv = $pending->supervisor_id === auth()->id();
+                    $approveUrl = URL::temporarySignedRoute('supervisor.student.approve', now()->addDays(7), ['student' => $pending->id, 'role' => $isMainSv ? 'supervisor' : 'cosupervisor']);
+                    $denyUrl    = URL::temporarySignedRoute('supervisor.student.deny',   now()->addDays(7), ['student' => $pending->id, 'role' => $isMainSv ? 'supervisor' : 'cosupervisor']);
                 @endphp
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-5 py-3.5">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <x-avatar :name="$pending->user->name" size="md" />
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $pending->user->name }}</p>
+                            <p class="text-xs text-secondary dark:text-dark-secondary truncate">{{ $pending->programme_name ?? '—' }} · as {{ $isMainSv ? 'Supervisor' : 'Co-Supervisor' }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 sm:shrink-0">
+                        <a href="{{ $denyUrl }}" class="press flex-1 sm:flex-none text-center px-4 py-1.5 rounded-full bg-surface dark:bg-dark-surface text-secondary dark:text-dark-secondary text-[13px] font-medium hover:text-primary dark:hover:text-dark-primary">Decline</a>
+                        <a href="{{ $approveUrl }}" class="press flex-1 sm:flex-none text-center px-4 py-1.5 rounded-full bg-success text-white text-[13px] font-semibold hover:bg-emerald-700">Approve</a>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </section>
+        @endif
 
-                <a href="{{ $studentRoute }}" class="group block">
-                    @if($targetLabel)
-                        <x-card class="h-full border border-border/80 transition-all hover:border-accent/30 hover:shadow-sm">
-                            <div class="flex items-center gap-3">
-                                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-sm font-semibold text-accent">
-                                    {{ substr($student->user->name, 0, 1) }}
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-semibold text-primary transition-colors group-hover:text-accent">{{ $student->user->name }}</p>
-                                    <div class="mt-1 flex items-center gap-2 text-xs text-secondary">
-                                        <span class="truncate">{{ $student->programme?->code ?? ($student->programme_name ?? 'No programme') }}</span>
-                                        <span class="text-border">•</span>
-                                        <span class="font-mono">{{ $student->user->matric_number ?? 'No matric' }}</span>
-                                    </div>
-                                </div>
-                                <x-status-badge :status="$student->status" size="sm" />
+        @if($students->isEmpty())
+            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border px-6 py-16 text-center">
+                <svg class="mx-auto h-8 w-8 text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                @if(request()->anyFilled(['search', 'programme_id', 'status']))
+                    <p class="mt-3 text-sm font-medium text-primary dark:text-dark-primary">No matching students</p>
+                    <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Try a different search or filter.</p>
+                @else
+                    <p class="mt-3 text-sm font-medium text-primary dark:text-dark-primary">No students yet</p>
+                    <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Students appear here once they're assigned to you.</p>
+                @endif
+            </div>
+        @else
+            <section>
+                <h3 class="section-label">{{ $students->total() }} {{ Str::plural('student', $students->total()) }}</h3>
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+                    @foreach($students as $student)
+                        @php
+                            $studentRoute = match ($target) {
+                                'tasks' => route('tasks.index', $student),
+                                'reports' => route('reports.index', $student),
+                                'meetings' => route('meetings.index', $student),
+                                'publications' => route('publications.index', $student),
+                                default => route('supervisor.students.show', $student),
+                            };
+                            $progress = (int) ($student->overall_progress ?? 0);
+                        @endphp
+                        <a href="{{ $studentRoute }}" class="group flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 hover:bg-surface dark:hover:bg-dark-surface active:bg-surface transition-colors">
+                            <div class="relative shrink-0">
+                                <x-avatar :name="$student->user->name" size="md" />
+                                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-card dark:ring-dark-card {{ $student->status === 'active' ? 'bg-success' : 'bg-tertiary' }}"></span>
                             </div>
-
-                            <div class="mt-4 flex items-center justify-between rounded-xl bg-surface/80 px-3 py-2.5">
-                                <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-tertiary">{{ ucfirst($targetLabel) }}</p>
-                                    <p class="mt-1 text-xs text-secondary">{{ $targetMeta['verb'] }}</p>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $student->user->name }}</p>
+                                    @if($student->status !== 'active')
+                                        <x-status-badge :status="$student->status" size="sm" />
+                                    @endif
                                 </div>
-                                <div class="flex h-9 w-9 items-center justify-center rounded-xl border bg-white text-secondary transition-colors group-hover:border-accent/30 group-hover:text-accent">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="mt-4 flex items-center justify-between border-t border-border pt-3">
-                                <span class="text-xs text-secondary">Continue to {{ $targetLabel }}</span>
-                                <span class="text-xs font-semibold text-primary transition-colors group-hover:text-accent">{{ $targetMeta['button'] }}</span>
-                            </div>
-                        </x-card>
-                    @else
-                        <x-card class="h-full transition-all hover:border-gray-300 hover:shadow-sm">
-                            <div class="mb-4 flex items-start gap-3">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
-                                    {{ substr($student->user->name, 0, 1) }}
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-semibold text-primary transition-colors group-hover:text-accent">{{ $student->user->name }}</p>
-                                    <p class="font-mono text-xs text-secondary">{{ $student->user->matric_number ?? 'No matric' }}</p>
-                                </div>
-                                <x-status-badge :status="$student->status" />
-                            </div>
-
-                            <div class="mb-4 space-y-2">
-                                <div>
-                                    <p class="text-[10px] font-medium uppercase tracking-wide text-secondary">Programme</p>
-                                    <p class="mt-0.5 text-xs text-primary">{{ $student->programme?->name ?? ($student->programme_name ?? '—') }}</p>
-                                </div>
-                                @if($student->research_title)
-                                    <div>
-                                        <p class="text-[10px] font-medium uppercase tracking-wide text-secondary">Research Title</p>
-                                        <p class="mt-0.5 line-clamp-2 text-xs text-primary">{{ $student->research_title }}</p>
-                                    </div>
+                                <p class="text-xs text-secondary dark:text-dark-secondary truncate">
+                                    <span class="tabular-nums">{{ $student->user->matric_number ?? 'No matric' }}</span>
+                                    · {{ $student->programme?->code ?? ($student->programme_name ?? 'No programme') }}
+                                </p>
+                                @if(! $targetLabel && $student->research_title)
+                                    <p class="mt-0.5 text-xs text-tertiary dark:text-dark-tertiary line-clamp-1">{{ $student->research_title }}</p>
                                 @endif
                             </div>
-
-                            <div>
-                                <div class="mb-1 flex items-center justify-between">
-                                    <span class="text-[10px] font-medium uppercase tracking-wide text-secondary">Progress</span>
-                                    <span class="text-xs font-medium text-primary">{{ $student->overall_progress ?? 0 }}%</span>
+                            @if($targetLabel)
+                                <span class="hidden sm:inline text-[13px] font-medium text-accent">{{ $targetMeta['button'] }}</span>
+                            @else
+                                <div class="hidden md:block text-right shrink-0">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-20 h-1 rounded-full bg-border-light dark:bg-dark-border overflow-hidden" role="progressbar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="h-full rounded-full bg-accent" style="width: {{ $progress }}%"></div>
+                                        </div>
+                                        <span class="w-9 text-xs font-medium tabular-nums text-secondary dark:text-dark-secondary">{{ $progress }}%</span>
+                                    </div>
+                                    <p class="mt-0.5 text-[11px] text-tertiary">Ends {{ $student->expected_completion?->format('M Y') ?? '—' }}</p>
                                 </div>
-                                <div class="h-1.5 w-full rounded-full bg-gray-100">
-                                    <div class="h-1.5 rounded-full bg-accent transition-all" style="width: {{ $student->overall_progress ?? 0 }}%"></div>
-                                </div>
-                            </div>
+                                <span class="md:hidden text-xs font-medium tabular-nums text-secondary dark:text-dark-secondary">{{ $progress }}%</span>
+                            @endif
+                            <svg class="h-4 w-4 shrink-0 text-tertiary/70 group-hover:text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
 
-                            <div class="mt-3 flex items-center justify-between border-t border-border pt-3">
-                                <span class="text-xs text-secondary">Expected completion</span>
-                                <span class="text-xs font-medium text-primary">{{ $student->expected_completion?->format('M Y') ?? 'N/A' }}</span>
-                            </div>
-                        </x-card>
-                    @endif
-                </a>
-            @endforeach
-        </div>
-
-        @if($students->hasPages())
-            <div class="mt-4">
-                {{ $students->withQueryString()->links() }}
-            </div>
+            @if($students->hasPages())
+                <div>{{ $students->withQueryString()->links() }}</div>
+            @endif
         @endif
-    @endif
+    </div>
 </x-layouts.app>

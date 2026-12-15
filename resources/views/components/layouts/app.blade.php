@@ -95,6 +95,69 @@
                 padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
             }
         }
+
+        /* Apple-style foundations */
+        body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; font-optical-sizing: auto; }
+        h1, .text-2xl, .text-3xl { letter-spacing: -0.022em; line-height: 1.15; }
+        h2, h3, .text-lg, .text-xl { letter-spacing: -0.014em; }
+        .text-\[10px\], .text-\[11px\] { letter-spacing: 0.01em; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        .glass { background: rgba(255,255,255,0.72); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+        .dark .glass { background: rgba(28,28,30,0.72); }
+
+        .press { transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms, color 200ms, border-color 200ms, box-shadow 200ms; }
+        .press:active { transform: scale(0.97); }
+
+        .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(120,113,108,0.10); }
+        .dark .seg { background: rgba(255,255,255,0.06); }
+        .seg > * { padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 500; color: #78716C; white-space: nowrap; transition: background-color 200ms, color 200ms, box-shadow 200ms; }
+        .dark .seg > * { color: #86868B; }
+        .seg > [aria-selected="true"], .seg > [aria-current="page"], .seg > .is-active { background: #fff; color: #1C1917; box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.04); }
+        .dark .seg > [aria-selected="true"], .dark .seg > [aria-current="page"], .dark .seg > .is-active { background: #3A3A3C; color: #F5F5F7; }
+
+        .field { width: 100%; border-radius: 12px; border: 1px solid #E5E5E4; background: #fff; padding: 10px 14px; font-size: 14px; color: #1C1917; transition: border-color 200ms, box-shadow 200ms; }
+        .field:focus { outline: none; border-color: #D97706; box-shadow: 0 0 0 4px rgba(217,119,6,0.12); }
+        .dark .field { background: #1C1C1E; border-color: #2C2C2E; color: #F5F5F7; }
+        .field::placeholder { color: #A8A29E; }
+        select.field { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2378716C' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M8 9l4-4 4 4m0 6l-4 4-4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; }
+        .field-label { display: block; font-size: 12px; font-weight: 500; color: #78716C; margin-bottom: 6px; }
+        .dark .field-label { color: #86868B; }
+        .section-label { display: block; padding: 0 4px; margin-bottom: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A29E; }
+        .section-note { padding: 0 4px; margin-top: 8px; font-size: 12px; line-height: 1.45; color: #A8A29E; }
+
+        .search-field { position: relative; }
+        .search-field > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #A8A29E; pointer-events: none; }
+        .search-field > input { width: 100%; border-radius: 12px; border: 1px solid transparent; background: rgba(120,113,108,0.10); padding: 9px 14px 9px 36px; font-size: 14px; color: #1C1917; transition: background-color 200ms, border-color 200ms, box-shadow 200ms; }
+        .search-field > input:focus { outline: none; background: #fff; border-color: #D97706; box-shadow: 0 0 0 4px rgba(217,119,6,0.12); }
+        .dark .search-field > input { background: rgba(255,255,255,0.06); color: #F5F5F7; }
+        .dark .search-field > input:focus { background: #1C1C1E; }
+
+        .switch { position: relative; flex-shrink: 0; width: 44px; height: 26px; appearance: none; -webkit-appearance: none; border-radius: 999px; background: rgba(120,113,108,0.22); cursor: pointer; transition: background-color 220ms cubic-bezier(0.2,0.8,0.2,1); }
+        .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.15), 0 0 1px rgba(0,0,0,0.1); transition: transform 260ms cubic-bezier(0.3,1.3,0.5,1); }
+        .switch:checked { background: #34C759; }
+        .switch:checked::after { transform: translateX(18px); }
+        .switch:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(217,119,6,0.18); }
+        .dark .switch { background: rgba(255,255,255,0.16); }
+
+        .action-bar { position: sticky; bottom: 16px; z-index: 30; margin-top: 32px; }
+        @media (max-width: 1023px) { .action-bar { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); } }
+
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; color: #78716C; background: rgba(120,113,108,0.08); transition: background-color 200ms, color 200ms; }
+        .chip:hover { color: #1C1917; background: rgba(120,113,108,0.14); }
+        .chip.is-active { color: #fff; background: #1C1917; }
+        .dark .chip { color: #86868B; background: rgba(255,255,255,0.06); }
+        .dark .chip:hover { color: #F5F5F7; }
+        .dark .chip.is-active { color: #1C1917; background: #F5F5F7; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+            .press:active { transform: none; }
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            .glass { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+            .dark .glass { background: #1C1C1E !important; }
+        }
     </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')

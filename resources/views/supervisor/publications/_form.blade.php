@@ -37,15 +37,15 @@
             this.rejections = this.rejections.filter(r => r !== round);
         },
     }"
-    class="grid gap-8 lg:gap-6 lg:grid-cols-3"
+    class="grid items-start gap-x-6 gap-y-8 lg:grid-cols-3"
 >
     @php $err = fn ($field) => $errors->first($field); @endphp
 
     <div class="space-y-8 lg:col-span-2">
         {{-- Paper --}}
         <section>
-            <h3 class="section-label">Paper</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 space-y-4">
+            <h2 class="section-label">Paper</h2>
+            <div class="panel p-5 space-y-4">
                 <div>
                     <label for="title" class="field-label">Title <span class="text-danger">*</span></label>
                     <textarea name="title" id="title" rows="2" required maxlength="500" placeholder="Full manuscript title"
@@ -62,8 +62,8 @@
 
         {{-- Indexing --}}
         <section>
-            <h3 class="section-label">Indexing</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 space-y-4">
+            <h2 class="section-label">Indexing</h2>
+            <div class="panel p-5 space-y-4">
                 <div>
                     <span class="field-label">Journal index <span class="text-danger">*</span></span>
                     <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Journal index">
@@ -104,11 +104,11 @@
 
         {{-- Authors --}}
         <section>
-            <div class="flex items-center justify-between">
-                <h3 class="section-label">Authors</h3>
-                <span class="mb-2 px-1 text-[11px] font-medium tabular-nums text-tertiary" x-text="authors.length"></span>
+            <div class="flex items-baseline justify-between">
+                <h2 class="section-label">Authors</h2>
+                <span class="text-[13px] tabular-nums text-secondary dark:text-dark-secondary" x-text="authors.length"></span>
             </div>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
+            <div class="panel">
                 <ul class="divide-y divide-border-light dark:divide-dark-border">
                     <template x-for="(author, index) in authors" :key="index">
                         <li class="px-4 sm:px-5 py-4">
@@ -138,9 +138,9 @@
 
         {{-- Rejections --}}
         <section>
-            <div class="flex items-center justify-between">
-                <h3 class="section-label">Rejection history</h3>
-                <span class="mb-2 px-1 text-[11px] font-medium tabular-nums text-tertiary" x-text="`${rejections.length} of 3`"></span>
+            <div class="flex items-baseline justify-between">
+                <h2 class="section-label">Rejection history</h2>
+                <span class="text-[13px] tabular-nums text-secondary dark:text-dark-secondary" x-text="`${rejections.length} of 3`"></span>
             </div>
             <div class="space-y-3">
                 @for($round = 1; $round <= 3; $round++)
@@ -153,7 +153,7 @@
                     x-transition:leave="transition ease-in duration-150"
                     x-transition:leave-start="opacity-100"
                     x-transition:leave-end="opacity-0"
-                    class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden"
+                    class="panel"
                 >
                     <div class="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-border-light dark:border-dark-border">
                         <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger/10 text-danger text-[11px] font-semibold">{{ $round }}</span>
@@ -172,7 +172,7 @@
                 @endfor
 
                 <button type="button" x-show="canAdd" @click="addRound()"
-                        class="w-full flex items-center gap-2 bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border px-4 sm:px-5 py-3 text-sm font-medium text-accent hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+                        class="w-full flex items-center gap-2 panel px-4 sm:px-5 py-3 text-sm font-medium text-accent hover:bg-surface dark:hover:bg-dark-surface transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5"/></svg>
                     Add rejection round
                 </button>
@@ -182,9 +182,9 @@
 
     {{-- Status --}}
     <aside class="space-y-8">
-        <section class="lg:sticky lg:top-24">
-            <h3 class="section-label">Status</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
+        <section class="lg:sticky lg:top-20">
+            <h2 class="section-label">Status</h2>
+            <div class="panel">
                 <div class="p-4" role="radiogroup" aria-label="Stage">
                     <div class="flex flex-wrap gap-2">
                         @foreach($stages as $value => $label)
@@ -196,12 +196,12 @@
                     </div>
                     @if($err('stage'))<p class="mt-2 text-xs text-danger">{{ $err('stage') }}</p>@endif
                 </div>
-                <label for="submission_date" class="flex items-center justify-between gap-4 px-4 py-3 border-t border-border-light dark:border-dark-border">
+                <label for="submission_date" class="flex items-center justify-between gap-4 px-4 sm:px-5 py-3 border-t border-border-light dark:border-dark-border">
                     <span class="text-sm text-primary dark:text-dark-primary">Submitted on</span>
                     <input type="date" name="submission_date" id="submission_date" value="{{ old('submission_date', optional($publication->submission_date)->format('Y-m-d')) }}"
                            class="rounded-lg bg-surface dark:bg-dark-surface border-0 px-3 py-1.5 text-sm tabular-nums text-primary dark:text-dark-primary focus:outline-none focus:ring-2 focus:ring-accent/30">
                 </label>
-                @if($err('submission_date'))<p class="px-4 pb-3 text-xs text-danger">{{ $err('submission_date') }}</p>@endif
+                @if($err('submission_date'))<p class="px-4 sm:px-5 pb-3 text-xs text-danger">{{ $err('submission_date') }}</p>@endif
             </div>
         </section>
     </aside>
@@ -209,7 +209,7 @@
 
 <div class="action-bar flex justify-end">
     <div class="glass inline-flex items-center gap-1 rounded-full border border-border/70 dark:border-dark-border/70 shadow-lg shadow-black/5 p-1.5">
-        <a href="{{ route('supervisor.publications.index') }}" class="press px-4 py-2 rounded-full text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">Cancel</a>
-        <button type="submit" class="press px-5 py-2 rounded-full bg-accent text-white text-sm font-semibold shadow-sm hover:bg-amber-700">{{ $submitLabel }}</button>
+        <a href="{{ route('supervisor.publications.index') }}" class="press px-4 sm:px-5 py-2 rounded-full text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">Cancel</a>
+        <button type="submit" class="press px-4 sm:px-5 py-2 rounded-full bg-accent text-white text-sm font-semibold shadow-sm hover:bg-amber-700">{{ $submitLabel }}</button>
     </div>
 </div>

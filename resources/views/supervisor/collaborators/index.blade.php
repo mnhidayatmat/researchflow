@@ -9,32 +9,18 @@
     @endphp
 
     <div class="space-y-6">
-        <header class="flex items-end justify-between gap-4">
-            <div>
-                <h2 class="text-xl font-semibold text-primary dark:text-dark-primary">Collaborators</h2>
-                <p class="mt-0.5 text-sm text-secondary dark:text-dark-secondary">Academic, industry and government contacts.</p>
-            </div>
-            <a href="{{ route('supervisor.collaborators.create') }}" class="press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-white text-sm font-semibold shadow-sm hover:bg-amber-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M12 5v14m7-7H5"/></svg>
-                New
-            </a>
-        </header>
+        <x-page-header title="Collaborators" subtitle="Academic, industry and government contacts.">
+            <a href="{{ route('supervisor.collaborators.create') }}" class="btn btn-primary">New collaborator</a>
+        </x-page-header>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
-            @foreach([
-                ['label' => 'Contacts', 'value' => $stats['total']],
-                ['label' => 'Academic', 'value' => $stats['academic']],
-                ['label' => 'Industry', 'value' => $stats['industry']],
-                ['label' => 'Suggested reviewers', 'value' => $stats['reviewers']],
-            ] as $i => $stat)
-                <div class="px-5 py-4 border-border dark:border-dark-border {{ $i % 2 === 1 ? 'border-l' : '' }} {{ $i >= 2 ? 'border-t lg:border-t-0' : '' }} {{ $i === 2 ? 'lg:border-l' : '' }}">
-                    <p class="text-xs text-secondary dark:text-dark-secondary">{{ $stat['label'] }}</p>
-                    <p class="mt-1 text-2xl font-semibold tabular-nums text-primary dark:text-dark-primary">{{ $stat['value'] }}</p>
-                </div>
-            @endforeach
-        </div>
+        <x-stat-strip :items="[
+            ['label' => 'Contacts', 'value' => $stats['total']],
+            ['label' => 'Academic', 'value' => $stats['academic']],
+            ['label' => 'Industry', 'value' => $stats['industry']],
+            ['label' => 'Suggested reviewers', 'value' => $stats['reviewers']],
+        ]" />
 
-        <div class="space-y-3">
+        <div class="toolbar space-y-3">
             <form method="GET" action="{{ route('supervisor.collaborators.index') }}">
                 @foreach(request()->only(['category', 'country', 'reviewer_only']) as $key => $value)
                     @if($value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
@@ -59,51 +45,51 @@
                     <a href="{{ $filterUrl(['country' => null]) }}" class="chip press is-active">{{ request('country') }} ×</a>
                 @endif
                 @if($filtered)
-                    <a href="{{ route('supervisor.collaborators.index') }}" class="shrink-0 px-2 text-[13px] font-medium text-accent hover:text-amber-700">Clear</a>
+                    <a href="{{ route('supervisor.collaborators.index') }}" class="link shrink-0 px-2">Clear</a>
                 @endif
             </div>
         </div>
 
         @if($collaborators->isEmpty())
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border px-6 py-16 text-center">
+            <div class="panel px-6 py-16 text-center">
                 @if($filtered)
                     <p class="text-sm font-medium text-primary dark:text-dark-primary">No matching contacts</p>
                     <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Try a different search or filter.</p>
                 @else
                     <p class="text-sm font-medium text-primary dark:text-dark-primary">No collaborators yet</p>
                     <p class="mt-1 text-xs text-secondary dark:text-dark-secondary max-w-xs mx-auto">Keep collaborator and reviewer details in one place.</p>
-                    <a href="{{ route('supervisor.collaborators.create') }}" class="press mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-white text-sm font-semibold hover:bg-amber-700">New Collaborator</a>
+                    <a href="{{ route('supervisor.collaborators.create') }}" class="press mt-5 inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-accent text-white text-sm font-semibold hover:bg-amber-700">New Collaborator</a>
                 @endif
             </div>
         @else
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+            <div class="panel rows rows-avatar">
                 @foreach($collaborators as $collaborator)
-                    <a href="{{ route('supervisor.collaborators.show', $collaborator) }}" class="group flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 hover:bg-surface dark:hover:bg-dark-surface active:bg-surface transition-colors">
+                    <a href="{{ route('supervisor.collaborators.show', $collaborator) }}" class="group flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-surface dark:hover:bg-dark-surface">
                         <x-avatar :name="$collaborator->name" size="md" />
                         <div class="min-w-0 flex-1">
-                            <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $collaborator->name }}</p>
+                            <p class="text-[15px] font-medium leading-5 text-primary dark:text-dark-primary truncate">{{ $collaborator->name }}</p>
                             <p class="text-xs text-secondary dark:text-dark-secondary truncate">
                                 {{ collect([$collaborator->position_title, $collaborator->institution_name])->filter()->implode(' · ') }}
                             </p>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                <span class="text-[11px] text-tertiary">{{ $collaborator->category_label }}@if($collaborator->country) · {{ $collaborator->country }}@endif</span>
+                                <span class="text-xs text-tertiary">{{ $collaborator->category_label }}@if($collaborator->country) · {{ $collaborator->country }}@endif</span>
                                 @if($collaborator->expertise_area)
-                                    <span class="text-[11px] text-tertiary truncate max-w-[16rem]">· {{ $collaborator->expertise_area }}</span>
+                                    <span class="text-xs text-tertiary truncate max-w-[16rem]">· {{ $collaborator->expertise_area }}</span>
                                 @endif
                             </div>
                         </div>
                         <div class="hidden sm:flex items-center gap-1 shrink-0">
                             @if($collaborator->suitable_for_grant)
-                                <span class="rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">Grant</span>
+                                <x-badge variant="success" size="sm">Grant</x-badge>
                             @endif
                             @if($collaborator->suitable_for_publication)
-                                <span class="rounded-full bg-info/10 px-2 py-0.5 text-[11px] font-medium text-info">Paper</span>
+                                <x-badge variant="info" size="sm">Paper</x-badge>
                             @endif
                             @if($collaborator->suggested_reviewer)
-                                <span class="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">Reviewer</span>
+                                <x-badge variant="accent" size="sm">Reviewer</x-badge>
                             @endif
                         </div>
-                        <svg class="w-4 h-4 shrink-0 text-tertiary/70 group-hover:text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        <x-chevron class="hidden sm:block" />
                     </a>
                 @endforeach
             </div>

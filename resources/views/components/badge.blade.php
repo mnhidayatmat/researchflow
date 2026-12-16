@@ -55,7 +55,7 @@ $dotColors = [
     'neutral' => 'bg-gray-500 dark:bg-dark-secondary',
 ];
 
-$classes = 'inline-flex items-center gap-1.5 rounded-full font-medium '
+$classes = 'badge inline-flex items-center gap-1.5 rounded-full font-medium '
     . ($variants[$effectiveVariant] ?? $variants['default'])
     . ' ' . ($sizes[$size] ?? $sizes['md']);
 

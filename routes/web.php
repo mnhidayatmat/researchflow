@@ -106,6 +106,9 @@ Route::prefix('supervisor')->name('supervisor.')->middleware(['auth', 'role:supe
     Route::get('/dashboard', [Supervisor\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/students', [Supervisor\StudentViewController::class, 'index'])->name('students.index');
     Route::get('/students/{student}', [Supervisor\StudentViewController::class, 'show'])->name('students.show');
+    Route::get('/tasks', [Supervisor\WorkController::class, 'tasks'])->name('tasks.index');
+    Route::get('/reports', [Supervisor\WorkController::class, 'reports'])->name('reports.index');
+    Route::get('/meetings', [Supervisor\WorkController::class, 'meetings'])->name('meetings.index');
     Route::resource('grants', GrantController::class);
     Route::post('grants/{grant}/documents', [GrantDocumentController::class, 'store'])->name('grants.documents.store');
     Route::delete('grants/{grant}/documents/{document}', [GrantDocumentController::class, 'destroy'])->name('grants.documents.destroy');

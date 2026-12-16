@@ -1,11 +1,13 @@
-@props(['student', 'risks'])
+@props(['student', 'risks', 'heading' => true])
 
 @if($risks->isNotEmpty())
     <section x-data="{ all: false }" class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5">
-        <div class="flex items-baseline justify-between gap-3 mb-3">
-            <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Deadline risks</h2>
-            <span class="text-xs tabular-nums text-secondary dark:text-dark-secondary">{{ $risks->count() }}</span>
-        </div>
+        @if($heading)
+            <div class="flex items-baseline justify-between gap-3 mb-3">
+                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Deadline risks</h2>
+                <span class="text-xs tabular-nums text-secondary dark:text-dark-secondary">{{ $risks->count() }}</span>
+            </div>
+        @endif
         <ul class="space-y-1 mb-4">
             @foreach($risks as $risk)
                 <li @if($loop->index >= 5) x-show="all" x-cloak @endif>

@@ -23,7 +23,7 @@
     <div class="max-w-5xl space-y-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Publications</h2>
+                <h2 class="page-title text-base font-semibold text-primary dark:text-dark-primary">Publications</h2>
                 <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">{{ $student->user->name }}'s journal submissions and reviewer feedback</p>
             </div>
             @if($canManage)

@@ -1,3 +1,6 @@
+@php
+    $isSupervisorView = in_array(auth()->user()?->role === 'admin' ? session('admin_role_switch', 'admin') : auth()->user()?->role, ['supervisor', 'cosupervisor'], true);
+@endphp
 <!DOCTYPE html>
 <html lang="en" class="h-full" x-data="themeManager()" x-init="initTheme()">
 <head>
@@ -5,47 +8,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'ResearchFlow' }} — ResearchFlow</title>
+    <script>if (localStorage.getItem('sidebarCollapsed') === 'true') document.documentElement.classList.add('sidebar-hidden');</script>
     @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full bg-surface dark:bg-dark-bg text-primary dark:text-dark-primary font-sans">
-    <div class="min-h-full overflow-x-hidden" x-data="{
-        sidebarOpen: false,
-        sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true'
-    }" x-init="
-        $watch('sidebarCollapsed', val => localStorage.setItem('sidebarCollapsed', val));
-        $el.addEventListener('close-mobile-sidebar', () => { sidebarOpen = false; });
-    ">
-        {{-- Mobile sidebar overlay --}}
-        <div x-show="sidebarOpen" x-cloak
-             x-transition:enter="transition-opacity ease-out duration-200"
-             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-             x-transition:leave="transition-opacity ease-in duration-150"
-             x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-50 lg:hidden">
-            <div class="fixed inset-0 bg-primary/20 dark:bg-black/50 backdrop-blur-sm" @click="sidebarOpen = false"></div>
-            <div class="fixed inset-y-0 left-0 w-[calc(100vw-2.5rem)] max-w-72 bg-white dark:bg-dark-card shadow-2xl"
-                 x-transition:enter="transition-transform ease-out duration-200"
-                 x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
-                 x-transition:leave="transition-transform ease-in duration-150"
-                 x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
-                @include('layouts.sidebar')
-            </div>
-        </div>
-
+<body class="h-full bg-surface dark:bg-dark-bg text-primary dark:text-dark-primary font-sans {{ $isSupervisorView ? 'sv' : '' }}">
+    <div class="min-h-full">
         {{-- Desktop sidebar --}}
-        <aside :class="sidebarCollapsed ? 'w-16' : 'w-64'"
-               class="hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col bg-white dark:bg-dark-card border-r border-border dark:border-dark-border transition-all duration-200 ease-in-out z-40">
+        <aside class="app-sidebar hidden lg:flex lg:flex-col">
             @include('layouts.sidebar')
         </aside>
 
         {{-- Main content --}}
-        <div :class="sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'" class="min-h-screen transition-all duration-200 ease-in-out">
+        <div class="app-main min-h-screen">
             {{-- Top bar --}}
             @include('layouts.topbar')
 
             {{-- Flash messages --}}
-            <div class="mobile-safe-px px-4 pt-4 space-y-2 sm:px-6 lg:px-8">
+            @if(session()->hasAny(['success', 'error', 'warning']))
+            <div class="page mobile-safe-px px-4 pt-4 space-y-2 sm:px-6 lg:px-8">
                 @if(session('success'))
                     <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
                          x-transition:leave="transition ease-in duration-150"
@@ -80,9 +61,10 @@
                     </div>
                 @endif
             </div>
+            @endif
 
             {{-- Page content --}}
-            <main class="mobile-safe-px px-4 py-6 sm:px-6 lg:px-8 mobile-bottom-spacing">
+            <main class="page mobile-safe-px px-4 py-6 sm:px-6 lg:px-8 mobile-bottom-spacing">
                 {{ $slot }}
             </main>
         </div>
@@ -103,6 +85,11 @@
                 document.dispatchEvent(new CustomEvent('escape-key'));
             }
         });
+
+        function toggleSidebar() {
+            const hidden = document.documentElement.classList.toggle('sidebar-hidden');
+            localStorage.setItem('sidebarCollapsed', hidden);
+        }
 
         function themeManager() {
             return {

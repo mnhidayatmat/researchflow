@@ -733,7 +733,7 @@ All task views are tabs of `tasks/index.blade.php` (`?tab=kanban`, `?tab=gantt`)
 | Role | Controllers | Location |
 |------|-------------|----------|
 | Admin | DashboardController, StudentManagementController, ProgrammeController, JourneyTemplateController, SettingsController | `app/Http/Controllers/Admin/` |
-| Supervisor | DashboardController, StudentViewController | `app/Http/Controllers/Supervisor/` |
+| Supervisor | DashboardController, StudentViewController, WorkController (tasks, reports and meetings across all students) | `app/Http/Controllers/Supervisor/` |
 | Student | DashboardController | `app/Http/Controllers/Student/` |
 | Shared | TaskController, ProgressReportController, MeetingController, FileController, AiChatPageController, AiChatController, AiFeatureController | `app/Http/Controllers/` |
 

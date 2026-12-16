@@ -3,16 +3,27 @@
 namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Programme;
 use App\Models\Student;
 use App\Services\DeadlineRiskService;
+use Illuminate\Http\Request;
 
 class StudentViewController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $programmes = Programme::whereIn('id', $this->effectiveSupervisedStudentsQuery()->select('programme_id'))->orderBy('code')->get();
+
         $students = $this->effectiveSupervisedStudentsQuery()
             ->with(['user', 'programme'])
-            ->paginate(15);
+            ->when(trim((string) $request->query('search')), fn ($query, $search) => $query->where(
+                fn ($q) => $q->where('research_title', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"))
+            ))
+            ->when($request->query('status'), fn ($query, $status) => $query->where('status', $status))
+            ->when($request->query('programme_id'), fn ($query, $id) => $query->where('programme_id', $id))
+            ->paginate(15)
+            ->withQueryString();
 
         $user = \Illuminate\Support\Facades\Auth::user();
         $pendingApprovals = Student::with('user')
@@ -28,7 +39,7 @@ class StudentViewController extends Controller
             })
             ->get();
 
-        return view('supervisor.students.index', compact('students', 'pendingApprovals'));
+        return view('supervisor.students.index', compact('students', 'programmes', 'pendingApprovals'));
     }
 
     public function show(Student $student, DeadlineRiskService $deadlines)

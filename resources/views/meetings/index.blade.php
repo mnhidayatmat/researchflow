@@ -10,7 +10,7 @@
     <div class="max-w-4xl">
         <div class="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Meetings</h2>
+                <h2 class="page-title text-base font-semibold text-primary dark:text-dark-primary">Meetings</h2>
                 <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Supervision meetings for {{ $student->user->name }}</p>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">

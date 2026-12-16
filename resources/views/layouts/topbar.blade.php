@@ -4,9 +4,13 @@
     $isRoleSwitched = $role === 'admin' && $effectiveRole !== $role;
 @endphp
 
-{{-- Enhanced topbar with improved visual hierarchy --}}
-<div class="sticky top-0 z-30 bg-white/80 dark:bg-dark-card/80 backdrop-blur-md border-b border-border dark:border-dark-border @if($isRoleSwitched) border-t-4 border-t-accent @endif">
-    <div class="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+<header x-data="{ scrolled: false, titled: true }"
+        x-init="titled = !!document.querySelector('main h1, main .page-title'); scrolled = window.scrollY > 48"
+        @scroll.window.passive="scrolled = window.scrollY > 48"
+        :class="scrolled ? 'border-border dark:border-dark-border' : 'border-transparent'"
+        class="glass-bar sticky top-0 z-30 border-b border-transparent @if($isRoleSwitched) border-t-4 border-t-accent @endif">
+    <x-sidebar-toggle label="Show sidebar" class="sidebar-show absolute left-3 top-3" />
+    <div class="page-bar flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {{-- Left side --}}
         <div class="flex min-w-0 items-center gap-4">
             {{-- Mobile: Show logo + page title instead of hamburger (bottom nav handles navigation) --}}
@@ -24,9 +28,7 @@
             </div>
 
             @if(isset($header))
-                <nav class="hidden lg:flex items-center gap-2 text-sm">
-                    <span class="truncate text-primary dark:text-dark-primary font-medium">{{ $header }}</span>
-                </nav>
+                <span x-show="scrolled || !titled" x-transition.opacity.duration.200ms x-cloak class="hidden truncate text-sm font-semibold text-primary dark:text-dark-primary lg:block">{{ $header }}</span>
             @endif
 
             {{-- Role switch indicator in header --}}
@@ -45,7 +47,7 @@
         </div>
 
         {{-- Right side --}}
-        <div class="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+        <div class="ml-auto flex items-center justify-end gap-1 lg:-mr-2">
             {{-- Role Switcher (Admin only) --}}
             @if(auth()->check() && auth()->user()->role === 'admin')
                 <div x-data="{ open: false }" class="relative">
@@ -159,12 +161,9 @@
                 </div>
             @endif
 
-            {{-- Divider --}}
-            <div class="hidden sm:block w-px h-6 bg-border dark:bg-dark-border"></div>
-
             {{-- Search --}}
-            <div x-data="{ open: false }" class="hidden md:block">
-                <button @click="open = !open" class="p-2 text-secondary hover:text-primary dark:text-dark-secondary dark:hover:text-dark-primary rounded-lg hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+            <div x-data="{ open: false }" class="relative hidden md:block">
+                <button @click="open = !open" aria-label="Search" class="icon-btn">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
@@ -176,7 +175,7 @@
                      x-transition:leave="transition ease-in duration-100"
                      x-transition:leave-start="opacity-100 scale-100"
                      x-transition:leave-end="opacity-0 scale-95"
-                     class="absolute right-0 top-14 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white p-2 shadow-medium dark:border-dark-border dark:bg-dark-card dark:shadow-dark-medium">
+                     class="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white p-2 shadow-medium dark:border-dark-border dark:bg-dark-card dark:shadow-dark-medium">
                     <input type="text" placeholder="Search anything..." class="w-full px-3 py-2 text-sm border-0 bg-surface dark:bg-dark-surface text-primary dark:text-dark-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20 dark:focus:ring-dark-accent/20">
                     <div class="mt-2 px-2 text-xs text-tertiary dark:text-dark-tertiary flex items-center justify-between">
                         <span>Use</span>
@@ -185,17 +184,14 @@
                 </div>
             </div>
 
-            {{-- Divider --}}
-            <div class="hidden sm:block w-px h-6 bg-border dark:bg-dark-border"></div>
-
             {{-- Notifications --}}
             <div x-data="notifications()" class="relative">
-                <button @click="toggle()" aria-label="Notifications" class="relative p-2 text-secondary hover:text-primary dark:text-dark-secondary dark:hover:text-dark-primary rounded-lg hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+                <button @click="toggle()" aria-label="Notifications" class="icon-btn relative">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                     </svg>
                     <span x-show="unreadCount > 0" x-cloak
-                          class="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full ring-2 ring-white dark:ring-dark-bg"></span>
+                          class="absolute top-2.5 right-2.5 lg:top-1.5 lg:right-1.5 w-2 h-2 bg-accent rounded-full ring-2 ring-white dark:ring-dark-bg"></span>
                 </button>
 
                 <div x-show="open" @click.away="open = false" x-cloak
@@ -229,7 +225,7 @@
 
             {{-- Theme Toggle --}}
             <button x-data="themeManager()" x-init="initTheme()" @click="toggleTheme()"
-                    class="p-2 text-secondary hover:text-primary dark:text-dark-secondary dark:hover:text-dark-primary rounded-lg hover:bg-surface dark:hover:bg-dark-surface transition-colors"
+                    class="lg:hidden p-2 text-secondary hover:text-primary dark:text-dark-secondary dark:hover:text-dark-primary rounded-lg hover:bg-surface dark:hover:bg-dark-surface transition-colors"
                     title="Toggle theme">
                 <!-- Sun icon (show in dark mode) -->
                 <svg x-show="theme === 'dark'" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,7 +238,7 @@
             </button>
 
             {{-- User menu --}}
-            <div x-data="{ open: false }" class="relative">
+            <div x-data="{ open: false }" class="relative lg:hidden">
                     <button @click="open = !open" @click.outside="open = false"
                         class="flex items-center gap-2 -mr-1 p-1.5 text-secondary hover:text-primary dark:text-dark-secondary dark:hover:text-dark-primary rounded-xl hover:bg-surface dark:hover:bg-dark-surface transition-colors">
                     <div class="w-7 h-7 rounded-full bg-gradient-to-br from-accent/10 to-amber-100 dark:from-dark-accent/20 dark:to-dark-accent/10 text-accent dark:text-dark-accent flex items-center justify-center text-xs font-semibold border border-accent/10 dark:border-dark-accent/20">

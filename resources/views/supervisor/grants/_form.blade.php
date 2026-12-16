@@ -3,12 +3,12 @@
     $err = fn ($field) => $errors->first($field);
 @endphp
 
-<div class="grid gap-8 lg:gap-6 lg:grid-cols-3">
+<div class="grid items-start gap-x-6 gap-y-8 lg:grid-cols-3">
     <div class="space-y-8 lg:col-span-2">
         {{-- Proposal --}}
         <section>
-            <h3 class="section-label">Proposal</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 space-y-4">
+            <h2 class="section-label">Proposal</h2>
+            <div class="panel p-5 space-y-4">
                 <div>
                     <label for="proposal_title" class="field-label">Proposal title <span class="text-danger">*</span></label>
                     <textarea name="proposal_title" id="proposal_title" rows="2" required placeholder="e.g. Hybrid nanofluid cooling for high-density EV battery packs"
@@ -35,8 +35,8 @@
 
         {{-- Funding --}}
         <section x-data="{ scope: @js(old('scope', $grant->scope ?: 'national')) }">
-            <h3 class="section-label">Funding</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 space-y-4">
+            <h2 class="section-label">Funding</h2>
+            <div class="panel p-5 space-y-4">
                 <div>
                     <span class="field-label">Scope</span>
                     <input type="hidden" name="scope" :value="scope">
@@ -67,8 +67,8 @@
 
         {{-- Stage --}}
         <section>
-            <h3 class="section-label">Stage</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5" role="radiogroup" aria-label="Stage">
+            <h2 class="section-label">Stage</h2>
+            <div class="panel p-5" role="radiogroup" aria-label="Stage">
                 <div class="flex flex-wrap gap-2">
                     @foreach($stages as $value => $label)
                         <label class="cursor-pointer">
@@ -83,25 +83,25 @@
 
         {{-- Dates --}}
         <section>
-            <h3 class="section-label">Dates</h3>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+            <h2 class="section-label">Dates</h2>
+            <div class="panel rows">
                 @foreach([
                     'deadline' => 'Deadline',
                     'submission_date' => 'Submitted on',
                     'announcement_date' => 'Announcement',
                 ] as $field => $label)
-                    <label for="{{ $field }}" class="flex items-center justify-between gap-4 px-5 py-2.5">
+                    <label for="{{ $field }}" class="flex items-center justify-between gap-4 px-4 sm:px-5 py-2.5">
                         <span class="text-sm text-primary dark:text-dark-primary">{{ $label }}</span>
                         <input type="date" name="{{ $field }}" id="{{ $field }}" value="{{ old($field, $grant->{$field}?->format('Y-m-d')) }}"
                                class="rounded-lg bg-surface dark:bg-dark-surface border-0 px-3 py-1.5 text-sm tabular-nums text-primary dark:text-dark-primary focus:outline-none focus:ring-2 focus:ring-accent/30">
                     </label>
-                    @if($err($field))<p class="px-5 py-2 text-xs text-danger">{{ $err($field) }}</p>@endif
+                    @if($err($field))<p class="px-4 sm:px-5 py-2 text-xs text-danger">{{ $err($field) }}</p>@endif
                 @endforeach
 
-                <div x-data="{ count: {{ (int) old('rejection_count', $grant->rejection_count ?? 0) }} }" class="flex items-center justify-between gap-4 px-5 py-2.5">
+                <div x-data="{ count: {{ (int) old('rejection_count', $grant->rejection_count ?? 0) }} }" class="flex items-center justify-between gap-4 px-4 sm:px-5 py-2.5">
                     <div>
                         <span class="text-sm text-primary dark:text-dark-primary">Times rejected</span>
-                        <p class="text-[11px] text-tertiary">Previous unsuccessful submissions (max 4)</p>
+                        <p class="text-xs text-tertiary">Previous unsuccessful submissions (max 4)</p>
                     </div>
                     <input type="hidden" name="rejection_count" :value="count">
                     <div class="inline-flex items-center rounded-lg bg-surface dark:bg-dark-surface">
@@ -119,18 +119,18 @@
 
         {{-- Notes --}}
         <section>
-            <h3 class="section-label">Notes</h3>
+            <h2 class="section-label">Notes</h2>
             <textarea name="notes" id="notes" rows="5" placeholder="Call details, assessor feedback, revision strategy…"
                       class="field !rounded-2xl !px-5 !py-4 leading-relaxed">{{ old('notes', $grant->notes) }}</textarea>
         </section>
 
         {{-- Documents --}}
         <section id="documents" class="scroll-mt-24">
-            <h3 class="section-label">Documents</h3>
+            <h2 class="section-label">Documents</h2>
             @if($grant->exists)
-                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+                <div class="panel rows">
                     @foreach($grant->documents as $doc)
-                        <div class="flex items-center gap-3 px-4 py-3">
+                        <div class="flex items-center gap-3 px-4 sm:px-5 py-3">
                             <span class="w-9 h-9 rounded-[10px] bg-accent/10 flex items-center justify-center shrink-0">
                                 <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             </span>
@@ -147,7 +147,7 @@
                         </div>
                     @endforeach
 
-                    <div x-data="{ fileName: '' }" class="flex items-center gap-3 px-4 py-3">
+                    <div x-data="{ fileName: '' }" class="flex items-center gap-3 px-4 sm:px-5 py-3">
                         <label class="flex flex-1 min-w-0 cursor-pointer items-center gap-2 text-sm font-medium text-accent hover:text-amber-700">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5"/></svg>
                             <span class="truncate" x-text="fileName || 'Add document…'"></span>
@@ -156,13 +156,13 @@
                                    @change="fileName = $event.target.files[0]?.name || ''">
                         </label>
                         <button type="submit" form="grant-doc-upload" x-show="fileName" x-transition.opacity
-                                class="press shrink-0 px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-amber-700">Upload</button>
+                                class="press shrink-0 px-4 sm:px-5 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-amber-700">Upload</button>
                     </div>
                 </div>
                 @error('document')<p class="section-note !text-danger">{{ $message }}</p>@enderror
                 <p class="section-note">PDF, Word, Excel, PowerPoint, images or ZIP, up to 20 MB. Uploading doesn't save other changes on this page.</p>
             @else
-                <div class="bg-card dark:bg-dark-card rounded-2xl border border-dashed border-border dark:border-dark-border px-5 py-4">
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-dashed border-border dark:border-dark-border px-4 sm:px-5 py-4">
                     <p class="text-sm text-secondary dark:text-dark-secondary">You can attach documents after the grant is created.</p>
                 </div>
             @endif
@@ -176,15 +176,15 @@
             addItem() { this.items.push({ title: '', is_completed: false, notes: '' }); this.$nextTick(() => this.$refs.list.querySelector('li:last-child input[type=text]')?.focus()); },
             removeItem(index) { this.items.splice(index, 1); },
             get done() { return this.items.filter(i => i.is_completed).length; }
-        }" class="lg:sticky lg:top-24">
-            <div class="flex items-center justify-between">
-                <h3 class="section-label">Submission checklist</h3>
-                <span class="mb-2 px-1 text-[11px] font-medium tabular-nums text-tertiary" x-text="`${done} of ${items.length}`"></span>
+        }" class="lg:sticky lg:top-20">
+            <div class="flex items-baseline justify-between">
+                <h2 class="section-label">Submission checklist</h2>
+                <span class="text-[13px] tabular-nums text-secondary dark:text-dark-secondary" x-text="`${done} of ${items.length}`"></span>
             </div>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
+            <div class="panel">
                 <ul x-ref="list" class="divide-y divide-border-light dark:divide-dark-border">
                     <template x-for="(item, index) in items" :key="index">
-                        <li class="group flex items-start gap-3 px-4 py-3">
+                        <li class="group flex items-start gap-3 px-4 sm:px-5 py-3">
                             <input type="hidden" :name="`checklist_items[${index}][is_completed]`" value="0">
                             <label class="mt-0.5 shrink-0 cursor-pointer">
                                 <input :name="`checklist_items[${index}][is_completed]`" x-model="item.is_completed" value="1" type="checkbox" class="peer sr-only">
@@ -205,7 +205,7 @@
                         </li>
                     </template>
                 </ul>
-                <button type="button" @click="addItem()" class="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-accent hover:bg-surface dark:hover:bg-dark-surface transition-colors" :class="items.length ? 'border-t border-border-light dark:border-dark-border' : ''">
+                <button type="button" @click="addItem()" class="w-full flex items-center gap-2 px-4 sm:px-5 py-3 text-sm font-medium text-accent hover:bg-surface dark:hover:bg-dark-surface transition-colors" :class="items.length ? 'border-t border-border-light dark:border-dark-border' : ''">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5"/></svg>
                     Add item
                 </button>
@@ -218,7 +218,7 @@
 {{-- Action bar --}}
 <div class="action-bar flex justify-end">
     <div class="glass inline-flex items-center gap-1 rounded-full border border-border/70 dark:border-dark-border/70 shadow-lg shadow-black/5 p-1.5">
-        <a href="{{ $grant->exists ? route('supervisor.grants.show', $grant) : route('supervisor.grants.index') }}" class="press px-4 py-2 rounded-full text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">Cancel</a>
-        <button type="submit" class="press px-5 py-2 rounded-full bg-accent text-white text-sm font-semibold shadow-sm hover:bg-amber-700">{{ $submitLabel }}</button>
+        <a href="{{ $grant->exists ? route('supervisor.grants.show', $grant) : route('supervisor.grants.index') }}" class="press px-4 sm:px-5 py-2 rounded-full text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">Cancel</a>
+        <button type="submit" class="press px-4 sm:px-5 py-2 rounded-full bg-accent text-white text-sm font-semibold shadow-sm hover:bg-amber-700">{{ $submitLabel }}</button>
     </div>
 </div>

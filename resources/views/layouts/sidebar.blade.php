@@ -6,7 +6,7 @@
 
     // Use effective role for navigation when switched
     $displayRole = $isRoleSwitched ? $effectiveRole : $role;
-    $useDirectStudentLinks = $isRoleSwitched && in_array($displayRole, ['supervisor', 'cosupervisor'], true) && $selectedStudentId;
+    $isSupervisor = in_array($displayRole, ['supervisor', 'cosupervisor'], true);
 
     $navGroups = [
         'admin' => [
@@ -24,26 +24,6 @@
                 ['route' => 'admin.settings.users', 'icon' => 'shield', 'label' => 'Users'],
             ],
         ],
-        'supervisor' => [
-            'main' => [
-                ['route' => 'supervisor.dashboard', 'icon' => 'home', 'label' => 'Dashboard'],
-                ['route' => 'supervisor.students.index', 'icon' => 'users', 'label' => 'My Students'],
-                ['route' => 'supervisor.grants.index', 'icon' => 'briefcase', 'label' => 'Grant'],
-                ['route' => 'supervisor.collaborators.index', 'icon' => 'user-plus', 'label' => 'Collaborators'],
-                ['route' => 'ai.chat', 'icon' => 'message-circle', 'label' => 'AI Assistant'],
-                ['route' => 'supervisor.storage.edit', 'icon' => 'hard-drive', 'label' => 'Storage'],
-            ],
-        ],
-        'cosupervisor' => [
-            'main' => [
-                ['route' => 'supervisor.dashboard', 'icon' => 'home', 'label' => 'Dashboard'],
-                ['route' => 'supervisor.students.index', 'icon' => 'users', 'label' => 'My Students'],
-                ['route' => 'supervisor.grants.index', 'icon' => 'briefcase', 'label' => 'Grant'],
-                ['route' => 'supervisor.collaborators.index', 'icon' => 'user-plus', 'label' => 'Collaborators'],
-                ['route' => 'ai.chat', 'icon' => 'message-circle', 'label' => 'AI Assistant'],
-                ['route' => 'supervisor.storage.edit', 'icon' => 'hard-drive', 'label' => 'Storage'],
-            ],
-        ],
         'student' => [
             'main' => [
                 ['route' => 'student.dashboard', 'icon' => 'home', 'label' => 'Dashboard'],
@@ -52,39 +32,43 @@
         ],
     ];
 
-    $studentId = match($displayRole) {
-        'student' => session()->has('admin_view_as_student_id')
-            ? session()->get('admin_view_as_student_id')
-            : auth()->user()->student?->id,
-        'supervisor', 'cosupervisor' => $isRoleSwitched && $selectedStudentId
-            ? $selectedStudentId
-            : \App\Models\Student::where('supervisor_id', auth()->id())
-                ->orWhere('cosupervisor_id', auth()->id())
-                ->where('status', 'active')
-                ->first()?->id,
-        'admin' => \App\Models\Student::where('status', 'active')->first()?->id,
-        default => null,
-    };
+    $studentId = $displayRole === 'student'
+        ? ($selectedStudentId ?? auth()->user()->student?->id)
+        : null;
 
     if ($displayRole === 'student' && $isRoleSwitched && !$selectedStudentId) {
         $navGroups['student']['main'][0]['route'] = 'admin.role-switch-select-student';
         $navGroups['student']['main'][0]['query'] = ['role' => 'student'];
     }
 
-    if (in_array($displayRole, ['supervisor', 'cosupervisor'], true)) {
-        array_splice($navGroups[$displayRole]['main'], 2, 0, [[
-            'route' => 'supervisor.publications.index',
-            'icon' => 'journal',
-            'label' => 'Publications',
-        ]]);
-    }
+    $sidebarStudents = collect();
 
-    // Supervisor and co-supervisor navigation
-    if (in_array($displayRole, ['supervisor', 'cosupervisor'])) {
-        $navGroups[$displayRole]['supervision'] = [
-            ['route' => $useDirectStudentLinks ? ['tasks.index', $studentId] : 'supervisor.students.index', 'query' => $useDirectStudentLinks ? [] : ['target' => 'tasks'], 'icon' => 'check-square', 'label' => 'Tasks'],
-            ['route' => $useDirectStudentLinks ? ['reports.index', $studentId] : 'supervisor.students.index', 'query' => $useDirectStudentLinks ? [] : ['target' => 'reports'], 'icon' => 'file-text', 'label' => 'Reports'],
-            ['route' => $useDirectStudentLinks ? ['meetings.index', $studentId] : 'supervisor.students.index', 'query' => $useDirectStudentLinks ? [] : ['target' => 'meetings'], 'icon' => 'calendar', 'label' => 'Meetings'],
+    if ($isSupervisor) {
+        $supervised = $isRoleSwitched && $selectedStudentId
+            ? \App\Models\Student::query()->whereKey($selectedStudentId)
+            : auth()->user()->allStudents();
+        $supervisedIds = $supervised->clone()->pluck('id');
+        $sidebarStudents = $supervised->clone()->with('user')->where('status', 'active')->get()->sortBy('user.name')->take(8);
+
+        $navGroups[$displayRole] = [
+            'main' => [
+                ['route' => 'supervisor.dashboard', 'icon' => 'home', 'label' => 'Dashboard'],
+                ['route' => 'supervisor.tasks.index', 'icon' => 'check-square', 'label' => 'Tasks', 'match' => ['supervisor.tasks.*', 'tasks.*'],
+                    'count' => \App\Models\Task::whereIn('student_id', $supervisedIds)->where('status', 'waiting_review')->count()],
+                ['route' => 'supervisor.reports.index', 'icon' => 'file-text', 'label' => 'Reports', 'match' => ['supervisor.reports.*', 'reports.*'],
+                    'count' => \App\Models\ProgressReport::whereIn('student_id', $supervisedIds)->where('status', 'submitted')->count()],
+                ['route' => 'supervisor.meetings.index', 'icon' => 'calendar', 'label' => 'Meetings', 'match' => ['supervisor.meetings.*', 'meetings.*']],
+                ['route' => 'supervisor.students.index', 'icon' => 'users', 'label' => 'Students', 'match' => ['supervisor.students.index']],
+            ],
+            'research' => [
+                ['route' => 'supervisor.publications.index', 'icon' => 'journal', 'label' => 'Publications', 'match' => ['supervisor.publications.*']],
+                ['route' => 'supervisor.grants.index', 'icon' => 'grant', 'label' => 'Grants', 'match' => ['supervisor.grants.*']],
+                ['route' => 'supervisor.collaborators.index', 'icon' => 'user-plus', 'label' => 'Collaborators', 'match' => ['supervisor.collaborators.*']],
+            ],
+            'tools' => [
+                ['route' => 'ai.chat', 'icon' => 'message-circle', 'label' => 'AI Assistant'],
+                ['route' => 'supervisor.storage.edit', 'icon' => 'hard-drive', 'label' => 'Storage'],
+            ],
         ];
     }
 
@@ -101,109 +85,113 @@
     }
 
     $icons = [
-        'home' => 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z',
-        'users' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+        'home' => 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
+        'users' => 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
         'folder' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z',
         'map' => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7',
-        'hard-drive' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4',
+        'hard-drive' => 'M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125',
         'cpu' => 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z',
         'shield' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
-        'check-square' => 'M9 11l3 3L22 4m1 12a9 9 0 11-18 0 9 9 0 0118 0z',
+        'check-square' => 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
         'columns' => 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2',
-        'file-text' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-        'calendar' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+        'file-text' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+        'calendar' => 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5',
         'bar-chart' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
         'archive' => 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
-        'message-circle' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+        'message-circle' => 'M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z',
         'gantt-chart' => 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2',
-        'briefcase' => 'M9 6V4a3 3 0 013-3h0a3 3 0 013 3v2m-9 0h10a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h0z',
-        'journal' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-        'user-plus' => 'M18 9a3 3 0 100-6 3 3 0 000 6zm-8 11a4 4 0 014-4h4a4 4 0 014 4v1H10v-1zm-6-7h4m-2-2v4',
+        'grant' => 'M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+        'journal' => 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
+        'user-plus' => 'M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z',
         'table' => 'M3 10h18M3 14h18M10 3v18M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6z',
     ];
 @endphp
 
-<div class="flex h-full flex-col" x-cloak>
-    {{-- Logo --}}
-    <div class="flex items-center h-14 px-4 border-b border-border dark:border-dark-border shrink-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-amber-600 flex items-center justify-center shrink-0 shadow-sm">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-        </div>
-        <span x-show="!sidebarCollapsed" x-transition.opacity.duration.200ms class="ml-2 truncate font-semibold text-sm text-primary dark:text-dark-primary">ResearchFlow</span>
+<div class="flex h-full flex-col">
+    {{-- Header --}}
+    <div class="flex h-14 shrink-0 items-center justify-between pl-4 pr-3">
+        <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-2.5">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent">
+                <svg class="h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $icons['journal'] }}"/></svg>
+            </span>
+            <span class="truncate text-[15px] font-semibold tracking-[-0.01em] text-primary dark:text-dark-primary">ResearchFlow</span>
+        </a>
+        <x-sidebar-toggle label="Hide sidebar" />
     </div>
 
     {{-- Navigation --}}
-    <nav class="flex-1 overflow-y-auto scrollbar-thin py-3">
+    <nav class="flex-1 overflow-y-auto scrollbar-thin px-2 pb-4 pt-1" aria-label="Main">
         @foreach(($navGroups[$displayRole] ?? []) as $group => $items)
             @if(!empty($items))
-                {{-- Group header --}}
                 @if($group !== 'main')
-                    <div x-show="!sidebarCollapsed" x-transition.opacity class="px-4 pt-4 pb-2">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-tertiary dark:text-dark-tertiary">{{ $group }}</span>
-                    </div>
+                    <p class="side-heading">{{ ucfirst($group) }}</p>
                 @endif
 
-                <div class="space-y-0.5 px-2">
+                <div class="space-y-px">
                     @foreach($items as $item)
                         @php
+                            $routeName = is_array($item['route']) ? $item['route'][0] : $item['route'];
                             $itemRoute = is_array($item['route'])
                                 ? route($item['route'][0], $item['route'][1] ?? [])
                                 : route($item['route'], $item['query'] ?? []);
-                            $routeName = is_array($item['route']) ? $item['route'][0] : $item['route'];
-                            $targetQuery = $item['query']['target'] ?? null;
-                            $isStudentsRoute = $routeName === 'supervisor.students.index';
-                            $currentTarget = request('target');
-
-                            if ($isStudentsRoute && $targetQuery !== null) {
-                                $isActive = request()->routeIs('supervisor.students.index') && $currentTarget === $targetQuery;
-                            } elseif ($isStudentsRoute) {
-                                $isActive = request()->routeIs('supervisor.students.index', 'supervisor.students.show') && $currentTarget === null;
-                            } elseif ($routeName === 'supervisor.grants.index') {
-                                $isActive = request()->routeIs('supervisor.grants.*');
-                            } elseif ($routeName === 'supervisor.publications.index') {
-                                $isActive = request()->routeIs('supervisor.publications.*');
-                            } elseif ($routeName === 'supervisor.collaborators.index') {
-                                $isActive = request()->routeIs('supervisor.collaborators.*');
-                            } elseif ($routeName === 'literature.index') {
-                                $isActive = request()->routeIs('literature.*');
-                            } else {
-                                $isActive = request()->routeIs($routeName . '*');
-                            }
+                            $isActive = request()->routeIs($item['match'] ?? ($routeName === 'literature.index' ? 'literature.*' : $routeName . '*'));
+                            $needsPro = $routeName === 'ai.chat' && ! auth()->user()->isPro();
                         @endphp
-
-                        @php
-                            $isAiLink = $routeName === 'ai.chat';
-                            $userIsPro = auth()->user()->isPro();
-                            $navHref = ($isAiLink && !$userIsPro) ? route('ai.upgrade') : $itemRoute;
-                        @endphp
-                        <a href="{{ $navHref }}" @click="if (window.innerWidth < 1024) { $dispatch('close-mobile-sidebar'); }"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
-                                  {{ $isActive ? 'bg-accent/10 text-accent dark:bg-accent/20 dark:text-dark-accent' : 'text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface/50 dark:hover:bg-dark-surface/50' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="{{ $icons[$item['icon']] ?? '' }}"/>
-                            </svg>
-                            <span x-show="!sidebarCollapsed" x-transition.opacity.duration.200ms class="text-sm font-medium flex items-center gap-1.5">
-                                {{ $item['label'] }}
-                                @if($isAiLink && !$userIsPro)
-                                    <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded-full bg-accent/15 text-accent leading-none">Pro</span>
-                                @endif
-                            </span>
+                        <a href="{{ $needsPro ? route('ai.upgrade') : $itemRoute }}" class="side-item {{ $isActive ? 'is-active' : '' }}" @if($isActive) aria-current="page" @endif>
+                            <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="{{ $icons[$item['icon']] ?? '' }}"/></svg>
+                            <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                            @if($needsPro)
+                                <span class="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-accent">Pro</span>
+                            @elseif($item['count'] ?? 0)
+                                <span class="text-xs tabular-nums text-secondary dark:text-dark-secondary" title="{{ $item['count'] }} to review">{{ $item['count'] }}</span>
+                            @endif
                         </a>
                     @endforeach
                 </div>
             @endif
         @endforeach
+
+        @if($sidebarStudents->isNotEmpty())
+            <p class="side-heading">My students</p>
+            <div class="space-y-px">
+                @foreach($sidebarStudents as $sidebarStudent)
+                    @php $isActive = request()->routeIs('supervisor.students.show') && request()->route('student')?->is($sidebarStudent); @endphp
+                    <a href="{{ route('supervisor.students.show', $sidebarStudent) }}" class="side-item {{ $isActive ? 'is-active' : '' }}" @if($isActive) aria-current="page" @endif>
+                        <span class="truncate">{{ $sidebarStudent->user->name }}</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
     </nav>
 
-    {{-- Collapse Toggle --}}
-    <div class="p-3 border-t border-border dark:border-dark-border">
-        <button @click="sidebarCollapsed = !sidebarCollapsed; localStorage.setItem('sidebarCollapsed', sidebarCollapsed)"
-                class="flex items-center justify-center w-full p-2 rounded-xl text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface/50 dark:hover:bg-dark-surface/50 transition-all">
-            <svg class="w-5 h-5 transition-transform duration-200" :class="{ 'rotate-180': sidebarCollapsed }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
-            </svg>
+    {{-- Account --}}
+    <div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative shrink-0 border-t border-black/[0.06] p-2 dark:border-white/[0.08]">
+        <div x-show="open" x-cloak
+             x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             class="absolute inset-x-2 bottom-full mb-1 rounded-xl border border-black/[0.08] bg-card p-1 shadow-lg shadow-black/10 dark:border-white/10 dark:bg-dark-border">
+            <p class="truncate px-2.5 pb-1.5 pt-2 text-xs text-secondary dark:text-dark-secondary">{{ auth()->user()->email }}</p>
+            @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.settings.users') }}" class="side-item">Your profile</a>
+            @endif
+            <a href="{{ route('settings.notifications') }}" class="side-item">Notification settings</a>
+            <button type="button" @click="toggleTheme()" class="side-item w-full">
+                <span class="dark:hidden">Dark mode</span><span class="hidden dark:inline">Light mode</span>
+            </button>
+            <div class="mx-2.5 my-1 h-px bg-black/[0.06] dark:bg-white/10"></div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="side-item w-full">Sign out</button>
+            </form>
+        </div>
+
+        <button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="true" class="side-item !h-11 w-full">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white dark:bg-dark-primary dark:text-dark-bg">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+            <span class="min-w-0 flex-1 text-left">
+                <span class="block truncate text-[13px] font-medium leading-4 text-primary dark:text-dark-primary">{{ auth()->user()->name }}</span>
+                <span class="block truncate text-xs font-normal leading-4 text-secondary dark:text-dark-secondary">{{ $displayRole === 'cosupervisor' ? 'Co-supervisor' : ucfirst($displayRole) }}</span>
+            </span>
+            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
         </button>
     </div>
 </div>

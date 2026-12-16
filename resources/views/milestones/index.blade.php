@@ -9,7 +9,7 @@
     <div class="max-w-4xl">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
             <div>
-                <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Milestones</h2>
+                <h2 class="page-title text-base font-semibold text-primary dark:text-dark-primary">Milestones</h2>
                 <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">
                     {{ $student->user->name }}@if($journey) · {{ $journey->name }}, started {{ $journey->start_date?->format('j M Y') }}@endif
                 </p>

@@ -16,6 +16,7 @@
              taskId: {{ $task->id }},
              initialProgress: {{ (int) $task->progress }},
              initialStatus: '{{ $task->status }}',
+             canComplete: @js(auth()->user()->can('review', $task)),
          })">
         <a href="{{ route('tasks.index', $student) }}" class="press inline-flex items-center gap-1 text-sm text-accent dark:text-dark-accent hover:text-amber-700 -ml-1 px-1 py-1 rounded-lg">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -251,7 +252,7 @@
     @push('scripts')
     <script>
         document.addEventListener('alpine:init', () => {
-            window.taskShow = function ({ taskId, initialProgress, initialStatus }) {
+            window.taskShow = function ({ taskId, initialProgress, initialStatus, canComplete }) {
                 return {
                     taskId,
                     progress: initialProgress,
@@ -267,7 +268,7 @@
                         { value: 'waiting_review', label: 'For Review', dot: 'bg-accent', active: 'bg-accent/15 text-accent border-accent/30' },
                         { value: 'revision', label: 'Revision', dot: 'bg-purple-500', active: 'bg-purple-500/15 text-purple-500 border-purple-500/30' },
                         { value: 'completed', label: 'Completed', dot: 'bg-success', active: 'bg-success/15 text-success border-success/30' },
-                    ],
+                    ].filter(opt => opt.value !== 'completed' || canComplete || initialStatus === 'completed'),
 
                     onSlide() {
                         clearTimeout(this.debounceTimer);
@@ -277,8 +278,9 @@
                     setProgress(value) {
                         this.progress = value;
                         this.commit();
-                        if (value === 100 && this.status !== 'completed') {
-                            this.setStatus('completed', { skipProgress: true });
+                        const doneStatus = canComplete ? 'completed' : 'waiting_review';
+                        if (value === 100 && !['completed', doneStatus].includes(this.status)) {
+                            this.setStatus(doneStatus, { skipProgress: true });
                         }
                     },
 

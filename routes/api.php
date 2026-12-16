@@ -31,15 +31,17 @@ Route::middleware(['auth:web'])->group(function () {
     Route::post('/students/{student}/reports/{report}/review', [ProgressReportApiController::class, 'review']);
     Route::get('/students/{student}/reports/{report}/revisions', [ProgressReportApiController::class, 'revisions']);
 
-    // AI Features API
-    Route::post('/ai/reports/{report}/summarize', [AiFeatureController::class, 'summarizeReport']);
-    Route::post('/ai/students/{student}/reports/summarize', [AiFeatureController::class, 'summarizeReports']);
-    Route::get('/ai/students/{student}/deadline-risks', [AiFeatureController::class, 'analyzeDeadlineRisks']);
-    Route::post('/ai/students/{student}/suggest-tasks', [AiFeatureController::class, 'suggestTasks']);
-    Route::post('/ai/students/{student}/tasks/{task}/suggest-subtasks', [AiFeatureController::class, 'suggestSubtasks']);
-    Route::post('/ai/documents/compare', [AiFeatureController::class, 'compareDocuments']);
-    Route::get('/ai/students/{student}/files/{file}/compare-versions', [AiFeatureController::class, 'compareVersions']);
-    Route::get('/ai/students/{student}/files/{file}/changes-summary', [AiFeatureController::class, 'summarizeFileChanges']);
+    // AI Features API (Pro plan only)
+    Route::middleware('pro')->group(function () {
+        Route::post('/ai/reports/{report}/summarize', [AiFeatureController::class, 'summarizeReport']);
+        Route::post('/ai/students/{student}/reports/summarize', [AiFeatureController::class, 'summarizeReports']);
+        Route::get('/ai/students/{student}/deadline-risks', [AiFeatureController::class, 'analyzeDeadlineRisks']);
+        Route::post('/ai/students/{student}/suggest-tasks', [AiFeatureController::class, 'suggestTasks']);
+        Route::post('/ai/students/{student}/tasks/{task}/suggest-subtasks', [AiFeatureController::class, 'suggestSubtasks']);
+        Route::post('/ai/documents/compare', [AiFeatureController::class, 'compareDocuments']);
+        Route::get('/ai/students/{student}/files/{file}/compare-versions', [AiFeatureController::class, 'compareVersions']);
+        Route::get('/ai/students/{student}/files/{file}/changes-summary', [AiFeatureController::class, 'summarizeFileChanges']);
+    });
 
     // Notifications API
     Route::get('/notifications', [NotificationApiController::class, 'index']);

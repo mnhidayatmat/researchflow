@@ -6,6 +6,7 @@ use App\Models\Student;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
@@ -98,7 +99,7 @@ class TaskController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'milestone_id' => 'nullable|exists:milestones,id',
-            'parent_id' => 'nullable|exists:tasks,id',
+            'parent_id' => ['nullable', Rule::exists('tasks', 'id')->where('student_id', $student->id)],
             'priority' => 'required|in:low,medium,high,urgent',
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date',
@@ -153,6 +154,8 @@ class TaskController extends Controller
             'progress' => 'integer|min:0|max:100',
             'estimated_hours' => 'nullable|integer',
         ]);
+
+        $this->authorizeCompletion($task, $validated['status']);
 
         if ($validated['status'] === 'completed') {
             $validated['completed_at'] = now();

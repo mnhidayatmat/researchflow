@@ -51,7 +51,7 @@ export function initKanbanBoard(options = {}) {
             const columns = this.$root.querySelectorAll('[data-kanban-column]');
             columns.forEach(column => {
                 const sortable = new Sortable(column, {
-                    group: 'kanban',
+                    group: { name: 'kanban', put: !column.hasAttribute('data-kanban-locked') },
                     animation: 150,
                     ghostClass: 'kanban-ghost',
                     dragClass: 'kanban-dragging',

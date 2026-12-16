@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\File;
 use App\Models\ProgressReport;
+use App\Models\Student;
 use App\Models\Task;
 use App\Services\Ai\AiServiceFactory;
 use App\Services\Ai\Features\DeadlineRiskDetector;
@@ -13,11 +15,6 @@ use Illuminate\Http\Request;
 
 class AiFeatureController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-    }
-
     public function summarizeReport(Request $request, ProgressReport $report)
     {
         $this->authorize('view', $report);
@@ -152,6 +149,11 @@ class AiFeatureController extends Controller
             'file2_id' => 'required|exists:files,id',
         ]);
 
+        $file1 = File::with('student')->findOrFail($validated['file1_id']);
+        $file2 = File::with('student')->findOrFail($validated['file2_id']);
+        $this->authorize('view', $file1->student);
+        $this->authorize('view', $file2->student);
+
         $provider = AiServiceFactory::getProvider();
 
         if (!$provider) {
@@ -160,18 +162,15 @@ class AiFeatureController extends Controller
             ], 400);
         }
 
-        $file1 = \App\Models\File::findOrFail($validated['file1_id']);
-        $file2 = \App\Models\File::findOrFail($validated['file2_id']);
-
         $comparator = new \App\Services\Ai\Features\DocumentComparator($provider);
         $comparison = $comparator->execute($file1, $file2);
 
         return response()->json($comparison);
     }
 
-    public function compareVersions(Request $request, $studentId, $fileId)
+    public function compareVersions(Request $request, Student $student, File $file)
     {
-        $file = \App\Models\File::findOrFail($fileId);
+        $this->authorize('view', $student);
 
         $provider = AiServiceFactory::getProvider();
 
@@ -187,9 +186,9 @@ class AiFeatureController extends Controller
         return response()->json($comparison);
     }
 
-    public function summarizeFileChanges(Request $request, $studentId, $fileId)
+    public function summarizeFileChanges(Request $request, Student $student, File $file)
     {
-        $file = \App\Models\File::findOrFail($fileId);
+        $this->authorize('view', $student);
 
         $provider = AiServiceFactory::getProvider();
 

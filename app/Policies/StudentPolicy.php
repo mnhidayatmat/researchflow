@@ -35,6 +35,13 @@ class StudentPolicy
         return false;
     }
 
+    public function supervise(User $user, Student $student): bool
+    {
+        return $user->isAdmin()
+            || $user->id === $student->supervisor_id
+            || $user->id === $student->cosupervisor_id;
+    }
+
     public function delete(User $user, Student $student): bool
     {
         return $user->isAdmin();

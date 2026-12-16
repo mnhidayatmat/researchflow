@@ -182,7 +182,7 @@ class LiteratureMatrixController extends Controller
         $preview = array_slice($rows, 0, 5);
         $totalRows = count($rows);
 
-        $path = $request->file('file')->store('literature-imports', 'local');
+        $path = $request->file('file')->store('literature-imports/' . Auth::id(), 'local');
 
         return response()->json([
             'headers'   => $headers,
@@ -226,7 +226,8 @@ class LiteratureMatrixController extends Controller
         }
 
         $filePath = $request->input('filePath');
-        abort_unless(Storage::disk('local')->exists($filePath), 422, 'Uploaded file not found.');
+        $isOwnUpload = $filePath === 'literature-imports/' . Auth::id() . '/' . basename($filePath);
+        abort_unless($isOwnUpload && Storage::disk('local')->exists($filePath), 422, 'Uploaded file not found.');
 
         $fullPath = Storage::disk('local')->path($filePath);
         $spreadsheet = IOFactory::load($fullPath);
@@ -252,7 +253,7 @@ class LiteratureMatrixController extends Controller
                     $customFields[$entryField] = $value;
                 } elseif ($entryField === 'year') {
                     $data['year'] = (int) $value;
-                } else {
+                } elseif (in_array($entryField, self::DEFAULT_FIELDS, true)) {
                     $data[$entryField] = $value;
                 }
             }

@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Student;
 use App\Models\User;
-use App\Services\BrevoTransactionalEmailService;
+use App\Services\SupervisorLinkService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleAuthController extends Controller
@@ -45,6 +43,10 @@ class GoogleAuthController extends Controller
                 $user->markEmailAsVerified();
             }
 
+            if ($user->awaitsAdminApproval()) {
+                return redirect()->route('login')->withErrors(['email' => 'Your supervisor account is waiting for administrator approval.']);
+            }
+
             if ($user->status === 'pending') {
                 $user->forceFill(['status' => 'active'])->save();
             }
@@ -77,7 +79,7 @@ class GoogleAuthController extends Controller
         return view('auth.google-complete', compact('googleUser'));
     }
 
-    public function complete(Request $request)
+    public function complete(Request $request, SupervisorLinkService $supervisorLinks)
     {
         if (!$request->session()->has('google_user')) {
             return redirect()->route('login');
@@ -113,15 +115,8 @@ class GoogleAuthController extends Controller
         $cosupervisor = null;
 
         if ($role === 'student') {
-            $supervisor = User::whereIn('role', ['supervisor', 'cosupervisor'])
-                ->where('email', $validated['supervisor_email'])
-                ->first();
-
-            if (!empty($validated['cosupervisor_email'])) {
-                $cosupervisor = User::whereIn('role', ['supervisor', 'cosupervisor'])
-                    ->where('email', $validated['cosupervisor_email'])
-                    ->first();
-            }
+            $supervisor = $supervisorLinks->findByEmail($validated['supervisor_email']);
+            $cosupervisor = $supervisorLinks->findByEmail($validated['cosupervisor_email'] ?? null);
 
             if ($supervisor && $cosupervisor && $supervisor->is($cosupervisor)) {
                 return back()->withErrors([
@@ -151,7 +146,7 @@ class GoogleAuthController extends Controller
             'role'            => $role === 'supervisor' ? 'supervisor' : 'student',
             'phone'           => $validated['phone'] ?? null,
             'university_name' => $validated['university_name'],
-            'status'          => 'active',
+            'status'          => $role === 'supervisor' ? 'pending' : 'active',
             'email_verified_at' => now(),
         ];
 
@@ -181,67 +176,24 @@ class GoogleAuthController extends Controller
                 'status'            => 'pending',
             ]);
 
-            $brevo = app(BrevoTransactionalEmailService::class);
-            $approvalRecipients = [];
             if ($supervisor) {
-                $approvalRecipients[] = ['user' => $supervisor, 'role' => 'supervisor'];
+                $supervisorLinks->sendApprovalRequest($student, $supervisor, 'supervisor');
             }
             if ($cosupervisor) {
-                $approvalRecipients[] = ['user' => $cosupervisor, 'role' => 'cosupervisor'];
+                $supervisorLinks->sendApprovalRequest($student, $cosupervisor, 'cosupervisor');
             }
-            foreach ($approvalRecipients as $item) {
-                $approveUrl = URL::temporarySignedRoute('supervisor.student.approve', now()->addDays(7), ['student' => $student->id, 'role' => $item['role']]);
-                $denyUrl    = URL::temporarySignedRoute('supervisor.student.deny', now()->addDays(7), ['student' => $student->id, 'role' => $item['role']]);
-                $roleLabel  = $item['role'] === 'supervisor' ? 'Supervisor' : 'Co-Supervisor';
-                try {
-                    $brevo->sendSupervisorApprovalRequest($item['user']->email, $item['user']->name, $student->user->name, $student->programme_name, $roleLabel, $approveUrl, $denyUrl);
-                } catch (\Throwable) {}
-            }
-        }
-
-        if ($role === 'supervisor') {
-            $this->linkPendingStudents($user);
         }
 
         $request->session()->forget('google_user');
+
+        if ($user->awaitsAdminApproval()) {
+            return redirect()->route('login')->with('success', 'Registration submitted. Your supervisor account is waiting for administrator approval.');
+        }
 
         Auth::login($user, true);
         $request->session()->regenerate();
 
         return redirect($this->redirectPath($user));
-    }
-
-    private function linkPendingStudents(User $supervisor): void
-    {
-        $brevo = app(BrevoTransactionalEmailService::class);
-
-        // Link as primary supervisor
-        $students = Student::whereNull('supervisor_id')
-            ->where('supervisor_email', $supervisor->email)
-            ->get();
-
-        foreach ($students as $student) {
-            $student->update(['supervisor_id' => $supervisor->id]);
-            $approveUrl = URL::temporarySignedRoute('supervisor.student.approve', now()->addDays(7), ['student' => $student->id, 'role' => 'supervisor']);
-            $denyUrl    = URL::temporarySignedRoute('supervisor.student.deny', now()->addDays(7), ['student' => $student->id, 'role' => 'supervisor']);
-            try {
-                $brevo->sendSupervisorApprovalRequest($supervisor->email, $supervisor->name, $student->user->name, $student->programme_name, 'Supervisor', $approveUrl, $denyUrl);
-            } catch (\Throwable) {}
-        }
-
-        // Link as co-supervisor
-        $coStudents = Student::whereNull('cosupervisor_id')
-            ->where('cosupervisor_email', $supervisor->email)
-            ->get();
-
-        foreach ($coStudents as $student) {
-            $student->update(['cosupervisor_id' => $supervisor->id]);
-            $approveUrl = URL::temporarySignedRoute('supervisor.student.approve', now()->addDays(7), ['student' => $student->id, 'role' => 'cosupervisor']);
-            $denyUrl    = URL::temporarySignedRoute('supervisor.student.deny', now()->addDays(7), ['student' => $student->id, 'role' => 'cosupervisor']);
-            try {
-                $brevo->sendSupervisorApprovalRequest($supervisor->email, $supervisor->name, $student->user->name, $student->programme_name, 'Co-Supervisor', $approveUrl, $denyUrl);
-            } catch (\Throwable) {}
-        }
     }
 
     private function redirectPath(User $user): string

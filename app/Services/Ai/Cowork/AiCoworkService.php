@@ -10,10 +10,6 @@ use RuntimeException;
 
 class AiCoworkService
 {
-    public function __construct(protected ?LocalWorkspaceService $workspace = null)
-    {
-    }
-
     public function plan(User $user, string $instruction, array $workspaceContext): array
     {
         if (!$this->hasPremiumAccess($user)) {
@@ -26,45 +22,6 @@ class AiCoworkService
         }
 
         return $this->buildPlan($provider, $instruction, $workspaceContext);
-    }
-
-    public function execute(User $user, string $instruction, string $workspacePath): array
-    {
-        if (!$this->workspace) {
-            throw new RuntimeException('Server-side workspace access is not available.');
-        }
-
-        $context = $this->workspace->inspect($workspacePath);
-        $plan = $this->plan($user, $instruction, [
-            'workspace_label' => $workspacePath,
-            'root_name' => basename($workspacePath),
-            'entries' => $context['directory_entries'] ?? [],
-            'text_files' => $context['content']
-                ? [[
-                    'path' => basename($workspacePath),
-                    'size' => strlen($context['content']),
-                    'content' => $context['content'],
-                ]]
-                : [],
-            'type' => $context['type'] ?? null,
-        ]);
-        $result = $this->workspace->execute([
-            'operation' => $plan['operation'] ?? 'error',
-            'target_type' => $plan['target_type'] ?? 'file',
-            'content' => $plan['content'] ?? null,
-            'clarification' => $plan['clarification'] ?? null,
-        ], $workspacePath);
-
-        return [
-            'message' => $this->formatAssistantMessage($plan, $result),
-            'metadata' => [
-                'mode' => 'cowork',
-                'workspace_path' => $result['path'],
-                'operation' => $result['operation'],
-                'summary' => $result['summary'],
-                'details' => $result['details'],
-            ],
-        ];
     }
 
     protected function buildPlan(AiProviderInterface $provider, string $instruction, array $workspaceContext): array
@@ -120,27 +77,6 @@ class AiCoworkService
         }
 
         return $decoded;
-    }
-
-    protected function formatAssistantMessage(array $plan, array $result): string
-    {
-        $lines = [
-            '**Cowork completed the request.**',
-            '',
-            '- Operation: ' . ucfirst($result['operation']),
-            '- Path: `' . $result['path'] . '`',
-            '- Summary: ' . ($plan['summary'] ?? $result['summary']),
-        ];
-
-        if (!empty($result['preview'])) {
-            $lines[] = '';
-            $lines[] = 'Preview:';
-            $lines[] = '```';
-            $lines[] = $result['preview'];
-            $lines[] = '```';
-        }
-
-        return implode("\n", $lines);
     }
 
     protected function hasPremiumAccess(User $user): bool

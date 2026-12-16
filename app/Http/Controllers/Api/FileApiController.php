@@ -11,6 +11,7 @@ use App\Services\StorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class FileApiController extends Controller
 {
@@ -113,7 +114,7 @@ class FileApiController extends Controller
 
         $validated = $request->validate([
             'file' => 'required|file|max:51200',
-            'folder_id' => 'nullable|exists:folders,id',
+            'folder_id' => ['nullable', $this->folderOf($student)],
             'description' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:50',
         ]);
@@ -145,7 +146,7 @@ class FileApiController extends Controller
         $validated = $request->validate([
             'files' => 'required|array|max:10',
             'files.*' => 'required|file|max:51200',
-            'folder_id' => 'nullable|exists:folders,id',
+            'folder_id' => ['nullable', $this->folderOf($student)],
             'description' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:50',
         ]);
@@ -226,7 +227,7 @@ class FileApiController extends Controller
         $this->authorize('update', $student);
 
         $validated = $request->validate([
-            'folder_id' => 'nullable|exists:folders,id',
+            'folder_id' => ['nullable', $this->folderOf($student)],
         ]);
 
         $folder = $validated['folder_id'] ? Folder::find($validated['folder_id']) : null;
@@ -241,7 +242,7 @@ class FileApiController extends Controller
         $this->authorize('update', $student);
 
         $validated = $request->validate([
-            'folder_id' => 'nullable|exists:folders,id',
+            'folder_id' => ['nullable', $this->folderOf($student)],
         ]);
 
         $folder = $validated['folder_id'] ? Folder::find($validated['folder_id']) : null;
@@ -308,7 +309,7 @@ class FileApiController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'parent_id' => 'nullable|exists:folders,id',
+            'parent_id' => ['nullable', $this->folderOf($student)],
             'category' => 'nullable|string|max:50',
         ]);
 
@@ -405,6 +406,11 @@ class FileApiController extends Controller
             ->get();
 
         return response()->json($files);
+    }
+
+    protected function folderOf(Student $student): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists('folders', 'id')->where('student_id', $student->id);
     }
 
     protected function indexFileForAi(File $file): void

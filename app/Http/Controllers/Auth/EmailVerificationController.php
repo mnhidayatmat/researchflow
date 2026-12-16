@@ -34,6 +34,10 @@ class EmailVerificationController extends Controller
             $user->markEmailAsVerified();
         }
 
+        if ($user->awaitsAdminApproval()) {
+            return redirect()->route('login')->with('success', 'Email verified. Your supervisor account is waiting for administrator approval.');
+        }
+
         if ($user->status === 'pending') {
             $user->forceFill(['status' => 'active'])->save();
         }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Student;
+use App\Models\Task;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
@@ -10,6 +11,13 @@ abstract class Controller
 {
     use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
     use \Illuminate\Foundation\Validation\ValidatesRequests;
+
+    protected function authorizeCompletion(Task $task, ?string $newStatus): void
+    {
+        if ($newStatus === 'completed' && $task->status !== 'completed') {
+            $this->authorize('review', $task);
+        }
+    }
 
     /**
      * Get the effective student for the current context.

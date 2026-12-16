@@ -29,6 +29,11 @@ class LoginController extends Controller
                 return back()->withErrors(['email' => 'Please verify your email before signing in.'])->onlyInput('email');
             }
 
+            if ($user->awaitsAdminApproval()) {
+                Auth::logout();
+                return back()->withErrors(['email' => 'Your supervisor account is waiting for administrator approval.'])->onlyInput('email');
+            }
+
             if ($user->status === 'pending') {
                 $user->forceFill(['status' => 'active'])->save();
             }

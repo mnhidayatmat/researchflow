@@ -26,6 +26,8 @@ class DashboardController extends Controller
             'student_trend' => "+{$studentTrend} this month",
         ];
 
+        $pendingSupervisors = User::whereIn('role', ['supervisor', 'cosupervisor'])->where('status', 'pending')->count();
+
         // Recent students (for table)
         $recentStudents = Student::with(['user', 'programme'])
             ->latest()->take(5)->get();
@@ -62,6 +64,7 @@ class DashboardController extends Controller
             'stats',
             'recentStudents',
             'pendingApprovals',
+            'pendingSupervisors',
             'recentActivity',
             'tasksDue'
         ));

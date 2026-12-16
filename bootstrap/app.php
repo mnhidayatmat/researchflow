@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'pro' => \App\Http\Middleware\RequireProPlan::class,
         ]);
 
+        $middleware->web(append: [\App\Http\Middleware\EnsureBelongsToStudent::class]);
+        $middleware->api(append: [\App\Http\Middleware\EnsureBelongsToStudent::class]);
+
         // Enable session authentication for API routes
         $middleware->api(prepend: [
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,

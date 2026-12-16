@@ -7,6 +7,8 @@ use App\Models\AiContextFile;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiProject;
+use App\Models\File;
+use App\Models\Student;
 use App\Services\Ai\AiChatService;
 use App\Services\Ai\Cowork\AiCoworkService;
 use App\Services\Ai\AiServiceFactory;
@@ -41,6 +43,8 @@ class AiChatController extends Controller
             'student_id' => 'nullable|exists:students,id',
             'description' => 'nullable|string|max:1000',
         ]);
+
+        $this->authorizeContext($validated['student_id'] ?? null);
 
         $project = AiProject::create([
             'user_id' => Auth::id(),
@@ -123,6 +127,8 @@ class AiChatController extends Controller
             'ai_context_files.*' => 'integer|exists:ai_context_files,id',
             'metadata' => 'nullable|array',
         ]);
+
+        $this->authorizeContext($validated['student_id'] ?? null, $validated['context_files'] ?? []);
 
         if (!empty($validated['project_id'])) {
             $project = AiProject::whereKey($validated['project_id'])
@@ -211,6 +217,11 @@ class AiChatController extends Controller
             'ai_context_files'  => 'nullable|array',
             'ai_context_files.*'=> 'integer|exists:ai_context_files,id',
         ]);
+
+        $this->authorizeContext(null, $validated['context_files'] ?? []);
+
+        // Saved attachments are re-checked because access can be revoked after they were added
+        $conversation->context_files = $this->accessibleFileIds($conversation->context_files ?? []);
 
         if (array_key_exists('context_files', $validated)) {
             $conversation->update([
@@ -322,93 +333,6 @@ class AiChatController extends Controller
         }
 
         // Fetch all messages for the conversation
-        $allMessages = $conversation->messages()
-            ->orderBy('created_at')
-            ->get()
-            ->map(function ($message) {
-                return [
-                    'id' => $message->id,
-                    'role' => $message->role,
-                    'content' => $message->content,
-                    'created_at' => $message->created_at->toISOString(),
-                    'metadata' => $message->metadata,
-                ];
-            });
-
-        return response()->json([
-            'conversation' => [
-                'id' => $conversation->id,
-                'messages' => $allMessages,
-            ],
-            'conversation_meta' => $this->serializeConversation($conversation->loadCount('messages')),
-        ]);
-    }
-
-    public function coworkMessage(Request $request, AiConversation $conversation, AiCoworkService $coworkService)
-    {
-        if ($conversation->user_id !== Auth::id()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
-        $validated = $request->validate([
-            'message' => 'required|string',
-            'workspace_path' => 'required|string|max:1000',
-            'context_files' => 'nullable|array',
-            'context_files.*' => 'integer|exists:files,id',
-        ]);
-
-        $conversation->update([
-            'scope' => 'cowork',
-            'context_files' => $validated['context_files'] ?? $conversation->context_files ?? [],
-            'metadata' => [
-                ...($conversation->metadata ?? []),
-                'mode' => 'cowork',
-                'workspace_path' => $validated['workspace_path'],
-            ],
-        ]);
-
-        AiMessage::create([
-            'ai_conversation_id' => $conversation->id,
-            'role' => 'user',
-            'content' => $validated['message'],
-            'metadata' => [
-                'mode' => 'cowork',
-                'workspace_path' => $validated['workspace_path'],
-            ],
-        ]);
-
-        try {
-            $result = $coworkService->execute(Auth::user(), $validated['message'], $validated['workspace_path']);
-        } catch (Throwable $e) {
-            $status = is_int($e->getCode()) && $e->getCode() >= 400 && $e->getCode() < 600
-                ? $e->getCode()
-                : 422;
-
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], $status);
-        }
-
-        AiMessage::create([
-            'ai_conversation_id' => $conversation->id,
-            'role' => 'assistant',
-            'content' => $result['message'],
-            'metadata' => [
-                'provider' => 'ZAiProvider',
-                ...($result['metadata'] ?? []),
-            ],
-        ]);
-
-        $conversation->update([
-            'metadata' => [
-                ...($conversation->metadata ?? []),
-                'mode' => 'cowork',
-                'workspace_path' => $result['metadata']['workspace_path'] ?? $validated['workspace_path'],
-            ],
-        ]);
-        $conversation->touch();
-        $conversation->project?->touch();
-
         $allMessages = $conversation->messages()
             ->orderBy('created_at')
             ->get()
@@ -549,21 +473,20 @@ class AiChatController extends Controller
         ]);
     }
 
-    public function browseCoworkDirectories(Request $request, \App\Services\Ai\Cowork\LocalWorkspaceService $workspaceService)
+    protected function authorizeContext(?int $studentId, array $fileIds = []): void
     {
-        $validated = $request->validate([
-            'path' => 'nullable|string|max:1000',
-        ]);
-
-        try {
-            $browser = $workspaceService->browse($validated['path'] ?? null);
-        } catch (Throwable $e) {
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], 422);
+        if ($studentId) {
+            $this->authorize('view', Student::findOrFail($studentId));
         }
 
-        return response()->json($browser);
+        abort_unless(count($this->accessibleFileIds($fileIds)) === count(array_unique($fileIds)), 403);
+    }
+
+    protected function accessibleFileIds(array $fileIds): array
+    {
+        return File::with('student')->findMany($fileIds)
+            ->filter(fn (File $file) => $file->student && Auth::user()->can('view', $file->student))
+            ->modelKeys();
     }
 
     protected function serializeConversation(AiConversation $conversation): array
@@ -622,8 +545,8 @@ class AiChatController extends Controller
         $prompt = $scopePrompts[$scope] ?? $basePrompt;
 
         if ($studentId) {
-            $student = \App\Models\Student::with(['user', 'programme'])->find($studentId);
-            if ($student) {
+            $student = Student::with(['user', 'programme'])->find($studentId);
+            if ($student && Auth::user()->can('view', $student)) {
                 $prompt .= "\n\nStudent Context:\n";
                 $prompt .= "- Name: {$student->user->name}\n";
                 $prompt .= "- Programme: {$student->programme->name}\n";

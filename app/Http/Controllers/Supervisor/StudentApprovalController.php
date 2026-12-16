@@ -10,6 +10,30 @@ class StudentApprovalController extends Controller
 {
     public function approve(Request $request, Student $student)
     {
+        return $this->confirm($request, $student, true);
+    }
+
+    public function deny(Request $request, Student $student)
+    {
+        return $this->confirm($request, $student, false);
+    }
+
+    private function confirm(Request $request, Student $student, bool $approving)
+    {
+        if (!$request->hasValidSignature()) {
+            abort(403, 'This link is invalid or has expired.');
+        }
+
+        return view('supervisor.approval-confirm', [
+            'approving'   => $approving,
+            'studentName' => $student->user->name,
+            'programme'   => $student->programme_name,
+            'roleLabel'   => $request->query('role', 'supervisor') === 'supervisor' ? 'supervisor' : 'co-supervisor',
+        ]);
+    }
+
+    public function storeApproval(Request $request, Student $student)
+    {
         if (!$request->hasValidSignature()) {
             abort(403, 'This approval link is invalid or has expired.');
         }
@@ -33,7 +57,7 @@ class StudentApprovalController extends Controller
         ]);
     }
 
-    public function deny(Request $request, Student $student)
+    public function storeDenial(Request $request, Student $student)
     {
         if (!$request->hasValidSignature()) {
             abort(403, 'This denial link is invalid or has expired.');

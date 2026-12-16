@@ -299,6 +299,7 @@ class SettingsController extends Controller
     public function users()
     {
         $users = \App\Models\User::with('supervisedStudents')
+            ->orderByRaw("CASE WHEN status = 'pending' AND role IN ('supervisor', 'cosupervisor') THEN 0 ELSE 1 END")
             ->orderBy('role')->orderBy('name')->paginate(20);
         return view('admin.settings.users', compact('users'));
     }
@@ -336,13 +337,19 @@ class SettingsController extends Controller
         return back()->with('success', $message);
     }
 
-    public function updateStatus(Request $request, \App\Models\User $user)
+    public function updateStatus(Request $request, \App\Models\User $user, \App\Services\SupervisorLinkService $supervisorLinks)
     {
         $validated = $request->validate([
             'status' => 'required|in:active,inactive,pending',
         ]);
 
+        $approvingSupervisor = $user->awaitsAdminApproval() && $validated['status'] === 'active';
+
         $user->update(['status' => $validated['status']]);
+
+        if ($approvingSupervisor) {
+            $supervisorLinks->linkPendingStudents($user);
+        }
 
         $message = 'User status updated.';
 

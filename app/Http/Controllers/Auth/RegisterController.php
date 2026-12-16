@@ -4,18 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Auth\EmailVerificationController;
-use App\Models\Student;
 use App\Models\User;
-use App\Services\BrevoTransactionalEmailService;
+use App\Services\SupervisorLinkService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\URL;
 
 class RegisterController extends Controller
 {
     public function __construct(
         private EmailVerificationController $emailVerificationController,
-        private BrevoTransactionalEmailService $brevo,
+        private SupervisorLinkService $supervisorLinks,
     ) {}
 
     public function showRegister()
@@ -56,15 +54,8 @@ class RegisterController extends Controller
 
         if ($role === 'student') {
             // Look up supervisor/cosupervisor but don't block registration if not found
-            $supervisor = User::whereIn('role', ['supervisor', 'cosupervisor'])
-                ->where('email', $validated['supervisor_email'])
-                ->first();
-
-            if (!empty($validated['cosupervisor_email'])) {
-                $cosupervisor = User::whereIn('role', ['supervisor', 'cosupervisor'])
-                    ->where('email', $validated['cosupervisor_email'])
-                    ->first();
-            }
+            $supervisor = $this->supervisorLinks->findByEmail($validated['supervisor_email']);
+            $cosupervisor = $this->supervisorLinks->findByEmail($validated['cosupervisor_email'] ?? null);
 
             // Only validate that SV and co-SV are different if both exist
             if ($supervisor && $cosupervisor && $supervisor->is($cosupervisor)) {
@@ -81,7 +72,7 @@ class RegisterController extends Controller
             'role'            => $role === 'supervisor' ? 'supervisor' : 'student',
             'phone'           => $validated['phone'] ?? null,
             'university_name' => $validated['university_name'],
-            'status'          => 'active',
+            'status'          => $role === 'supervisor' ? 'pending' : 'active',
         ];
 
         if ($role === 'student') {
@@ -112,75 +103,19 @@ class RegisterController extends Controller
 
             // Send approval request emails only if supervisor/cosupervisor accounts exist
             if ($supervisor) {
-                $this->sendApprovalRequest($student, $supervisor, 'supervisor');
+                $this->supervisorLinks->sendApprovalRequest($student, $supervisor, 'supervisor');
             }
             if ($cosupervisor) {
-                $this->sendApprovalRequest($student, $cosupervisor, 'cosupervisor');
+                $this->supervisorLinks->sendApprovalRequest($student, $cosupervisor, 'cosupervisor');
             }
-        }
-
-        if ($role === 'supervisor') {
-            $this->linkPendingStudents($user);
         }
 
         $this->emailVerificationController->sendVerificationEmail($user);
 
         return redirect()
             ->route('verification.notice', ['email' => $user->email])
-            ->with('success', 'Registration submitted. Please verify your email to continue. Your supervisor has also been notified to approve your request.');
-    }
-
-    private function sendApprovalRequest($student, User $supervisor, string $role): void
-    {
-        $approveUrl = URL::temporarySignedRoute(
-            'supervisor.student.approve',
-            now()->addDays(7),
-            ['student' => $student->id, 'role' => $role]
-        );
-
-        $denyUrl = URL::temporarySignedRoute(
-            'supervisor.student.deny',
-            now()->addDays(7),
-            ['student' => $student->id, 'role' => $role]
-        );
-
-        $roleLabel = $role === 'supervisor' ? 'Supervisor' : 'Co-Supervisor';
-
-        try {
-            $this->brevo->sendSupervisorApprovalRequest(
-                supervisorEmail: $supervisor->email,
-                supervisorName:  $supervisor->name,
-                studentName:     $student->user->name,
-                programmeName:   $student->programme_name,
-                roleLabel:       $roleLabel,
-                approveUrl:      $approveUrl,
-                denyUrl:         $denyUrl,
-            );
-        } catch (\Throwable) {
-            // Email failure should not block registration
-        }
-    }
-
-    private function linkPendingStudents(User $supervisor): void
-    {
-        // Link as primary supervisor
-        $students = Student::whereNull('supervisor_id')
-            ->where('supervisor_email', $supervisor->email)
-            ->get();
-
-        foreach ($students as $student) {
-            $student->update(['supervisor_id' => $supervisor->id]);
-            $this->sendApprovalRequest($student, $supervisor, 'supervisor');
-        }
-
-        // Link as co-supervisor
-        $coStudents = Student::whereNull('cosupervisor_id')
-            ->where('cosupervisor_email', $supervisor->email)
-            ->get();
-
-        foreach ($coStudents as $student) {
-            $student->update(['cosupervisor_id' => $supervisor->id]);
-            $this->sendApprovalRequest($student, $supervisor, 'cosupervisor');
-        }
+            ->with('success', $role === 'supervisor'
+                ? 'Registration submitted. Please verify your email. An administrator will then review your supervisor account.'
+                : 'Registration submitted. Please verify your email to continue. Your supervisor has also been notified to approve your request.');
     }
 }

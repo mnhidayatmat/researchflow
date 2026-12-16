@@ -20,6 +20,13 @@
             </div>
         </div>
 
+        @if($pendingSupervisors > 0)
+        <a href="{{ route('admin.settings.users') }}" class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-warning/10 text-sm font-medium text-primary dark:text-dark-primary hover:bg-warning/20 transition-colors">
+            <span>{{ $pendingSupervisors }} supervisor {{ Str::plural('account', $pendingSupervisors) }} waiting for your approval</span>
+            <span class="text-accent shrink-0">Review</span>
+        </a>
+        @endif
+
         {{-- KPI Stats - 2x2 grid on mobile --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {{-- Total Students --}}

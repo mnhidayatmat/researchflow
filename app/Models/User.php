@@ -52,6 +52,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
     public function isSupervisor(): bool { return in_array($this->role, ['supervisor', 'cosupervisor']); }
     public function isStudent(): bool { return $this->role === 'student'; }
 
+    public function awaitsAdminApproval(): bool { return $this->isSupervisor() && $this->status === 'pending'; }
+
     // Relationships
     public function student(): HasOne
     {

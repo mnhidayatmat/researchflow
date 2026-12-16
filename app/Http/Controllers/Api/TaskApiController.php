@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\Task;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TaskApiController extends Controller
 {
     public function index(Student $student)
     {
+        $this->authorize('view', $student);
+
         $tasks = $student->tasks()
             ->whereNull('parent_id')
             ->with('subtasks')
@@ -22,9 +25,13 @@ class TaskApiController extends Controller
 
     public function updateStatus(Request $request, Task $task)
     {
+        $this->authorize('update', $task);
+
         $validated = $request->validate([
             'status' => 'required|in:' . implode(',', Task::STATUSES),
         ]);
+
+        $this->authorizeCompletion($task, $validated['status']);
 
         $task->update([
             'status' => $validated['status'],
@@ -37,6 +44,8 @@ class TaskApiController extends Controller
 
     public function updateProgress(Request $request, Task $task)
     {
+        $this->authorize('update', $task);
+
         $validated = $request->validate([
             'progress' => 'required|integer|min:0|max:100',
         ]);
@@ -52,8 +61,16 @@ class TaskApiController extends Controller
             'tasks' => 'required|array',
             'tasks.*.id' => 'required|exists:tasks,id',
             'tasks.*.sort_order' => 'required|integer',
-            'tasks.*.status' => 'nullable|string',
+            'tasks.*.status' => ['nullable', Rule::in(Task::STATUSES)],
         ]);
+
+        $tasks = Task::with('student')->findMany(array_column($validated['tasks'], 'id'))->keyBy('id');
+
+        foreach ($validated['tasks'] as $taskData) {
+            $task = $tasks->get($taskData['id']) ?? abort(404);
+            $this->authorize('update', $task);
+            $this->authorizeCompletion($task, $taskData['status'] ?? null);
+        }
 
         foreach ($validated['tasks'] as $taskData) {
             $update = ['sort_order' => $taskData['sort_order']];
@@ -68,6 +85,8 @@ class TaskApiController extends Controller
 
     public function ganttData(Student $student)
     {
+        $this->authorize('view', $student);
+
         // Get all tasks for the student, including those without dates
         // The Task model's toGanttData() method handles default dates
         $tasks = $student->tasks()
@@ -81,6 +100,8 @@ class TaskApiController extends Controller
 
     public function updateDates(Request $request, Task $task)
     {
+        $this->authorize('update', $task);
+
         $validated = $request->validate([
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:start_date',
@@ -103,6 +124,8 @@ class TaskApiController extends Controller
      */
     public function storeActivity(Request $request, Student $student)
     {
+        $this->authorize('update', $student);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -110,7 +133,7 @@ class TaskApiController extends Controller
             'duration_days' => 'required|integer|min:1|max:365',
             'progress' => 'nullable|integer|min:0|max:100',
             'is_milestone' => 'nullable|boolean',
-            'parent_task_id' => 'nullable|exists:tasks,id',
+            'parent_task_id' => ['nullable', Rule::exists('tasks', 'id')->where('student_id', $student->id)],
             'priority' => 'nullable|in:low,medium,high,urgent',
         ]);
 
@@ -137,6 +160,8 @@ class TaskApiController extends Controller
      */
     public function milestones(Student $student)
     {
+        $this->authorize('view', $student);
+
         // Get tasks that serve as milestones (could be filtered by status or type)
         $milestones = $student->tasks()
             ->where('status', '!=', 'backlog')

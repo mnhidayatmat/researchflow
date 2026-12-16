@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Route;
 // Supervisor student approval routes — signed URLs, no auth required (sent via email)
 Route::get('/supervisor/approve/{student}', [StudentApprovalController::class, 'approve'])->name('supervisor.student.approve');
 Route::get('/supervisor/deny/{student}', [StudentApprovalController::class, 'deny'])->name('supervisor.student.deny');
+Route::post('/supervisor/approve/{student}', [StudentApprovalController::class, 'storeApproval'])->name('supervisor.student.approve.store');
+Route::post('/supervisor/deny/{student}', [StudentApprovalController::class, 'storeDenial'])->name('supervisor.student.deny.store');
 
 // Google OAuth routes (outside guest middleware — callback must be accessible)
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
@@ -218,11 +220,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/ai/projects/{project}', [\App\Http\Controllers\Api\AiChatController::class, 'deleteProject']);
             Route::post('/ai/conversations', [\App\Http\Controllers\Api\AiChatController::class, 'createConversation']);
             Route::get('/ai/conversations/{conversation}/messages', [\App\Http\Controllers\Api\AiChatController::class, 'messages']);
-            Route::get('/ai/cowork/directories', [\App\Http\Controllers\Api\AiChatController::class, 'browseCoworkDirectories']);
             Route::post('/ai/conversations/{conversation}/cowork-plan', [\App\Http\Controllers\Api\AiChatController::class, 'coworkPlan']);
             Route::post('/ai/conversations/{conversation}/cowork-complete', [\App\Http\Controllers\Api\AiChatController::class, 'coworkComplete']);
             Route::post('/ai/conversations/{conversation}/messages', [\App\Http\Controllers\Api\AiChatController::class, 'sendMessage']);
-            Route::post('/ai/conversations/{conversation}/cowork', [\App\Http\Controllers\Api\AiChatController::class, 'coworkMessage']);
             Route::delete('/ai/conversations/{conversation}', [\App\Http\Controllers\Api\AiChatController::class, 'deleteConversation']);
         });
 

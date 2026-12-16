@@ -24,6 +24,8 @@ class MeetingController extends Controller
 
     public function store(Request $request, Student $student)
     {
+        $this->authorize('update', $student);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'agenda' => 'nullable|string',
@@ -58,6 +60,8 @@ class MeetingController extends Controller
 
     public function update(Request $request, Student $student, Meeting $meeting)
     {
+        $this->authorize('update', $student);
+
         $validated = $request->validate([
             'notes' => 'nullable|string',
             'status' => 'required|in:scheduled,in_progress,completed,cancelled',

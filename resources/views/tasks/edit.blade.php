@@ -5,6 +5,7 @@
          x-data="taskForm({
              priority: '{{ old('priority', $task->priority) }}',
              status: '{{ old('status', $task->status) }}',
+             canComplete: @js(auth()->user()->can('review', $task)),
              startDate: '{{ old('start_date', $task->start_date?->format('Y-m-d')) }}',
              dueDate: '{{ old('due_date', $task->due_date?->format('Y-m-d')) }}',
              progress: {{ (int) old('progress', $task->progress) }},
@@ -207,7 +208,7 @@
                         { value: 'waiting_review', label: 'For Review',  dot: 'bg-accent',     active: 'bg-accent/15 text-accent border-accent/30' },
                         { value: 'revision',       label: 'Revision',    dot: 'bg-purple-500', active: 'bg-purple-500/15 text-purple-500 border-purple-500/30' },
                         { value: 'completed',      label: 'Completed',   dot: 'bg-success',    active: 'bg-success/15 text-success border-success/30' },
-                    ],
+                    ].filter(opt => opt.value !== 'completed' || init.canComplete || init.status === 'completed'),
                     datePresets: [
                         { label: 'Today',       days: 0 },
                         { label: 'Tomorrow',    days: 1 },

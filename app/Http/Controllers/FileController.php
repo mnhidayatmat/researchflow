@@ -18,7 +18,7 @@ class FileController extends Controller
         $this->authorize('view', $student);
 
         $folderId = $request->get('folder');
-        $currentFolder = $folderId ? Folder::findOrFail($folderId) : null;
+        $currentFolder = $folderId ? $student->folders()->findOrFail($folderId) : null;
 
         $folders = $student->folders()
             ->where('parent_id', $folderId)

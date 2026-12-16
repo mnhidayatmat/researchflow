@@ -21,6 +21,7 @@
         'low' => 'text-secondary dark:text-dark-secondary',
     ];
     $activeTab = request()->get('tab', 'list');
+    $canComplete = auth()->user()->can('supervise', $student);
     $currentStatus = request()->get('status', 'all');
     $currentSort = request()->get('sort', 'sort_order') . ':' . request()->get('order', 'asc');
     $sortOptions = [
@@ -129,7 +130,8 @@
                             {{-- Done toggle --}}
                             <button type="button" @click="toggleDone()" :disabled="saving"
                                     :aria-pressed="status === 'completed'"
-                                    :aria-label="status === 'completed' ? 'Mark as not done' : 'Mark as done'"
+                                    :aria-label="isDone() ? 'Move back to in progress' : '{{ $canComplete ? 'Mark as done' : 'Send for review' }}'"
+                                    title="{{ $canComplete ? 'Mark as done' : 'Send for review' }}"
                                     class="press -m-2 p-2 shrink-0 rounded-full disabled:opacity-60">
                                 <span class="flex items-center justify-center w-6 h-6 rounded-full border-2 transition-colors"
                                       :class="status === 'completed' ? 'bg-success border-success text-white' : 'border-border dark:border-dark-border text-transparent group-hover:border-success/60'">
@@ -251,7 +253,7 @@
                 $nextStatus = [
                     'planned' => 'in_progress',
                     'in_progress' => 'waiting_review',
-                    'waiting_review' => 'completed',
+                    'waiting_review' => $canComplete ? 'completed' : null,
                     'revision' => 'waiting_review',
                     'completed' => null,
                 ];
@@ -261,7 +263,7 @@
                     'completed' => 'Mark complete',
                 ];
             @endphp
-            <p class="text-xs text-secondary dark:text-dark-secondary mb-3">Drag a card to another column, or use its button to move it forward.</p>
+            <p class="text-xs text-secondary dark:text-dark-secondary mb-3">Drag a card to another column, or use its button to move it forward.{{ $canComplete ? '' : ' Your supervisor marks tasks as completed.' }}</p>
             <div x-data="initKanbanBoard({ studentId: {{ $student->id }} })" x-init="init()" x-cloak
                  class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory sm:snap-none scrollbar-thin">
                 @foreach($columns as $status => $label)
@@ -274,6 +276,7 @@
                         </div>
                         <div
                             data-kanban-column="{{ $status }}"
+                            @if($status === 'completed' && !$canComplete) data-kanban-locked @endif
                             class="kanban-column space-y-2 min-h-[420px] p-2 rounded-2xl bg-border-light/60 dark:bg-dark-surface transition-colors"
                         >
                             @foreach(($allTasks[$status] ?? []) as $task)
@@ -561,6 +564,8 @@
             completed: { label: 'Completed', color: 'bg-success' }
         };
 
+        const DONE_STATUS = @js($canComplete ? 'completed' : 'waiting_review');
+
         document.addEventListener('alpine:init', () => {
             window.taskRow = function({ id, status, progress }) {
                 const dots = { planned: 'bg-info', in_progress: 'bg-warning', waiting_review: 'bg-accent', revision: 'bg-purple-500', completed: 'bg-success', backlog: 'bg-tertiary' };
@@ -569,10 +574,11 @@
                     open: false,
                     saving: false,
                     statusLabel() { const s = this.status.replace(/_/g, ' '); return KANBAN_COLUMNS[this.status]?.label ?? (s.charAt(0).toUpperCase() + s.slice(1)); },
+                    isDone() { return this.status === 'completed' || this.status === DONE_STATUS; },
                     statusDot() { return dots[this.status] ?? 'bg-tertiary'; },
                     async toggleDone() {
                         const prev = { status: this.status, progress: this.progress };
-                        const next = this.status === 'completed' ? 'in_progress' : 'completed';
+                        const next = this.isDone() ? 'in_progress' : DONE_STATUS;
                         this.status = next;
                         if (next === 'completed') this.progress = 100;
                         this.saving = true;
@@ -592,8 +598,8 @@
                         this.saving = true;
                         try {
                             await axios.put('/api/tasks/' + this.id + '/progress', { progress: value });
-                            if (value === 100 && this.status !== 'completed') {
-                                const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: 'completed' });
+                            if (value === 100 && !this.isDone()) {
+                                const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: DONE_STATUS });
                                 if (data?.task) this.status = data.task.status;
                             } else if (value > 0 && value < 100 && ['planned', 'backlog'].includes(this.status)) {
                                 const { data } = await axios.put('/api/tasks/' + this.id + '/status', { status: 'in_progress' });

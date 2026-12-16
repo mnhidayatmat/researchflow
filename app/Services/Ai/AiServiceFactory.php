@@ -33,6 +33,11 @@ class AiServiceFactory
         return self::createProvider($provider);
     }
 
+    public static function isConfigured(): bool
+    {
+        return AiProviderModel::where('is_active', true)->where('is_default', true)->exists();
+    }
+
     /**
      * Get a provider by slug.
      */

@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Services\DeadlineRiskService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(DeadlineRiskService $deadlines)
     {
         $student = $this->effectiveStudent();
 
@@ -43,6 +44,8 @@ class DashboardController extends Controller
 
         $nextMilestones = $student->milestones()->where('status', '!=', 'completed')->take(3)->get();
 
-        return view('student.dashboard', compact('student', 'nextMilestones', 'tasks', 'tasksByStatus', 'upcomingTasks', 'recentReports', 'upcomingMeetings', 'recentPublications'));
+        $risks = $deadlines->for($student);
+
+        return view('student.dashboard', compact('student', 'risks', 'nextMilestones', 'tasks', 'tasksByStatus', 'upcomingTasks', 'recentReports', 'upcomingMeetings', 'recentPublications'));
     }
 }

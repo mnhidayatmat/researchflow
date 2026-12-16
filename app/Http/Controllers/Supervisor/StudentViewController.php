@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Student;
+use App\Services\DeadlineRiskService;
 
 class StudentViewController extends Controller
 {
@@ -30,7 +31,7 @@ class StudentViewController extends Controller
         return view('supervisor.students.index', compact('students', 'pendingApprovals'));
     }
 
-    public function show(Student $student)
+    public function show(Student $student, DeadlineRiskService $deadlines)
     {
         $this->authorize('view', $student);
         $student->load([
@@ -43,6 +44,8 @@ class StudentViewController extends Controller
 
         $nextMilestones = $student->milestones()->where('status', '!=', 'completed')->take(3)->get();
 
-        return view('supervisor.students.show', compact('student', 'nextMilestones'));
+        $risks = $deadlines->for($student);
+
+        return view('supervisor.students.show', compact('student', 'nextMilestones', 'risks'));
     }
 }

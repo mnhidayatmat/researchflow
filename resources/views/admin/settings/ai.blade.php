@@ -261,6 +261,14 @@
                 Add Another Provider
             </button>
 
+            <div class="mb-6 p-5 bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <label for="ai_daily_limit" class="text-sm font-medium text-primary dark:text-dark-primary">AI requests per person per day</label>
+                    <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Counts chat messages, report summaries, feedback drafts and deadline advice together.</p>
+                </div>
+                <input type="number" id="ai_daily_limit" name="ai_daily_limit" value="{{ old('ai_daily_limit', $dailyLimit) }}" min="1" max="1000" required class="field sm:w-28">
+            </div>
+
             <div class="flex justify-end gap-3">
                 <a href="{{ route('admin.dashboard') }}" class="px-5 py-2.5 text-sm font-medium text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary dark:text-dark-primary border border-border dark:border-dark-border rounded-xl transition-all">
                     Cancel

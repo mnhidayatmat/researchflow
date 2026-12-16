@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
-use App\Http\Controllers\Api\AiFeatureController;
+use App\Http\Controllers\Api\AiResultController;
 use App\Http\Controllers\Api\TaskApiController;
 use App\Http\Controllers\Api\NotificationApiController;
 use App\Http\Controllers\Auth\LoginController;
@@ -234,16 +234,20 @@ Route::middleware('auth')->group(function () {
             Route::delete('/ai/projects/{project}', [\App\Http\Controllers\Api\AiChatController::class, 'deleteProject']);
             Route::post('/ai/conversations', [\App\Http\Controllers\Api\AiChatController::class, 'createConversation']);
             Route::get('/ai/conversations/{conversation}/messages', [\App\Http\Controllers\Api\AiChatController::class, 'messages']);
-            Route::post('/ai/conversations/{conversation}/cowork-plan', [\App\Http\Controllers\Api\AiChatController::class, 'coworkPlan']);
+            Route::post('/ai/conversations/{conversation}/cowork-plan', [\App\Http\Controllers\Api\AiChatController::class, 'coworkPlan'])->middleware('ai.limit');
             Route::post('/ai/conversations/{conversation}/cowork-complete', [\App\Http\Controllers\Api\AiChatController::class, 'coworkComplete']);
-            Route::post('/ai/conversations/{conversation}/messages', [\App\Http\Controllers\Api\AiChatController::class, 'sendMessage']);
+            Route::post('/ai/conversations/{conversation}/messages', [\App\Http\Controllers\Api\AiChatController::class, 'sendMessage'])->middleware('ai.limit');
             Route::delete('/ai/conversations/{conversation}', [\App\Http\Controllers\Api\AiChatController::class, 'deleteConversation']);
         });
 
+        // AI help on reports and deadlines (Pro plan only)
         Route::middleware('pro')->group(function () {
-            Route::post('/ai/documents/compare', [AiFeatureController::class, 'compareDocuments']);
-            Route::get('/ai/students/{student}/files/{file}/compare-versions', [AiFeatureController::class, 'compareVersions']);
-            Route::get('/ai/students/{student}/files/{file}/changes-summary', [AiFeatureController::class, 'summarizeFileChanges']);
+            Route::get('/ai/results/{result}', [AiResultController::class, 'show'])->name('ai.results.show');
+            Route::middleware('ai.limit')->group(function () {
+                Route::post('/ai/reports/{report}/summary', [AiResultController::class, 'summarizeReport'])->name('ai.reports.summary');
+                Route::post('/ai/reports/{report}/feedback-draft', [AiResultController::class, 'draftFeedback'])->name('ai.reports.feedback');
+                Route::post('/ai/students/{student}/deadline-risks', [AiResultController::class, 'deadlineRisks'])->name('ai.students.deadline-risks');
+            });
         });
 
         // Notifications API

@@ -135,6 +135,8 @@
 
             {{-- Right column --}}
             <div class="lg:col-span-2 space-y-8">
+                <x-deadline-risks :student="$student" :risks="$risks" />
+
                 <section>
                     <div class="flex items-center justify-between">
                         <h3 class="section-label">Tasks awaiting review</h3>

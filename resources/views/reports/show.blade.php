@@ -10,6 +10,9 @@
             'Challenges' => $report->challenges,
             'Next steps' => $report->next_steps,
         ]);
+        $canUseAi = auth()->user()->canUseAi();
+        $aiSummary = $canUseAi ? \App\Models\AiResult::latestFor(auth()->user(), 'report_summary', $report) : null;
+        $aiDraft = $canUseAi && $canReview ? \App\Models\AiResult::latestFor(auth()->user(), 'report_feedback', $report) : null;
         $feedbackTone = match ($report->status) {
             'revision_needed' => 'bg-warning/10 dark:bg-dark-warning-light border-warning/30',
             'accepted', 'reviewed' => 'bg-success/10 dark:bg-dark-success-light border-success/30',
@@ -94,6 +97,8 @@
                              x-data="{
                                 feedback: {{ \Illuminate\Support\Js::from(old('supervisor_feedback', '')) }},
                                 submitting: false,
+                                drafted: false,
+                                insertDraft(text) { this.feedback = this.feedback.trim() ? this.feedback.trimEnd() + '\n\n' + text : text; this.drafted = true; },
                                 phrases: ['Good progress this period.', 'Please add more detail on your methodology.', 'Include figures or data to support these results.', 'Clarify the timeline for your next steps.', 'Cite recent literature for this section.'],
                                 add(p) { this.feedback = this.feedback ? this.feedback.replace(/\s*$/, '') + '\n' + p : p; this.$nextTick(() => this.$refs.fb.focus()); },
                              }">
@@ -101,6 +106,19 @@
                         <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 mb-4">Your feedback is sent to {{ $student->user->name }}.</p>
                         <form method="POST" action="{{ route('reports.review', [$student, $report]) }}" class="space-y-3" @submit="submitting = true">
                             @csrf
+                            @if($canUseAi)
+                                <div x-data="aiResult({
+                                        url: @js(route('ai.reports.feedback', $report)),
+                                        initial: @js($aiDraft?->toPayload()),
+                                        onReady(text) { this.insertDraft(text); },
+                                     })">
+                                    <button type="button" @click="generate()" :disabled="pending" class="press w-full min-h-[40px] rounded-xl text-sm font-medium border border-border dark:border-dark-border text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface disabled:opacity-60"
+                                            x-text="pending ? 'Writing a draft…' : (result?.output ? 'Write a new AI draft' : 'Draft with AI')">Draft with AI</button>
+                                    <button type="button" x-show="result?.status === 'completed' && !feedback.includes(result.output)" x-cloak @click="insertDraft(result.output)" class="press w-full py-2 text-xs font-medium text-accent hover:text-amber-700">Insert the last draft</button>
+                                    <p x-show="error" x-cloak x-text="error" class="mt-2 text-xs text-danger dark:text-dark-danger" role="alert"></p>
+                                </div>
+                                <p x-show="drafted" x-cloak class="text-xs text-secondary dark:text-dark-secondary">AI draft added below. Check and edit it. {{ $student->user->name }} sees it only after you accept or request a revision.</p>
+                            @endif
                             <label for="supervisor_feedback" class="sr-only">Feedback</label>
                             <textarea id="supervisor_feedback" name="supervisor_feedback" x-ref="fb" x-model="feedback" required rows="6"
                                       class="field resize-y leading-relaxed" placeholder="Provide your feedback..."></textarea>
@@ -118,6 +136,10 @@
                             </div>
                         </form>
                     </section>
+                @endif
+
+                @if($canUseAi && !empty($sections))
+                    <x-ai-panel title="Summary" :url="route('ai.reports.summary', $report)" :result="$aiSummary" action="Summarise with AI" />
                 @endif
 
                 <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5">

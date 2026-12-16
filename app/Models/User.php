@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Ai\AiServiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -33,6 +34,11 @@ class User extends Authenticatable implements MustVerifyEmailContract
     public function isPro(): bool
     {
         return $this->plan === 'pro' || $this->role === 'admin';
+    }
+
+    public function canUseAi(): bool
+    {
+        return $this->isPro() && AiServiceFactory::isConfigured();
     }
 
     protected $hidden = [

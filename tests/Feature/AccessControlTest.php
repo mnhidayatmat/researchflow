@@ -206,21 +206,6 @@ class AccessControlTest extends TestCase
         $this->actingAs($this->supervisor)->get("/students/{$this->studentB->id}/reports/{$report->id}")->assertForbidden();
     }
 
-    public function test_ai_document_endpoints_check_ownership(): void
-    {
-        $pro = tap($this->userA)->update(['plan' => 'pro']);
-        $own = $this->fileFor($this->studentA);
-        $other = $this->fileFor($this->studentB);
-
-        $this->actingAs($pro);
-        $this->postJson('/api/ai/documents/compare', ['file1_id' => $own->id, 'file2_id' => $other->id])->assertForbidden();
-        $this->getJson("/api/ai/students/{$this->studentB->id}/files/{$other->id}/compare-versions")->assertForbidden();
-        $this->getJson("/api/ai/students/{$this->studentA->id}/files/{$other->id}/compare-versions")->assertNotFound();
-        $this->getJson("/api/ai/students/{$this->studentA->id}/files/{$other->id}/changes-summary")->assertNotFound();
-        // 400 means access was allowed and only the AI provider is missing
-        $this->getJson("/api/ai/students/{$this->studentA->id}/files/{$own->id}/compare-versions")->assertStatus(400);
-    }
-
     public function test_ai_chat_rejects_files_and_students_the_user_cannot_view(): void
     {
         $this->userA->update(['plan' => 'pro']);

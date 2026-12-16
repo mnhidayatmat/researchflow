@@ -167,6 +167,8 @@
             </div>
 
             <div class="space-y-6 min-w-0">
+                <x-deadline-risks :student="$student" :risks="$risks" />
+
                 {{-- Milestones --}}
                 @if($student->journey)
                 <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">

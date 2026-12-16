@@ -804,12 +804,7 @@ Ai/
 ├── AiServiceFactory.php        # Provider instantiation and caching
 ├── AiChatService.php           # Chat operations with context
 ├── AiRagService.php            # Document retrieval with embeddings
-└── Features/
-    ├── AiFeature.php           # Base feature class
-    ├── ReportSummarizer.php    # Summarize progress reports
-    ├── DeadlineRiskDetector.php # Analyze task deadline risks
-    ├── TaskSuggester.php        # Suggest next research tasks
-    └── DocumentComparator.php   # Compare document versions
+├── AiWriter.php               # Prompts for report summary, feedback draft and deadline advice
 ```
 
 ### Provider Configuration
@@ -872,18 +867,16 @@ php artisan tinker --execute="
 - Web search supported via `tools` parameter (OpenAI mode only)
 - Embeddings use the `paas/v4` endpoint regardless of chat mode
 
-### AI Features API
+### AI Features
 
-| Feature | Endpoint | Description |
-|---------|----------|-------------|
-| Report Summary | `POST /api/ai/reports/{id}/summarize` | Summarizes a progress report |
-| Multi-Report Summary | `POST /api/ai/students/{id}/reports/summarize` | Summarizes multiple reports |
-| Deadline Analysis | `GET /api/ai/students/{id}/deadline-risks` | Analyzes at-risk and overdue tasks |
-| Task Suggestions | `POST /api/ai/students/{id}/suggest-tasks` | Suggests next tasks based on progress |
-| Subtask Suggestions | `POST /api/ai/students/{id}/tasks/{task}/suggest-subtasks` | Breaks down task into subtasks |
-| Document Comparison | `POST /api/ai/documents/compare` | Compares two document versions |
-| Version Comparison | `GET /api/ai/students/{id}/files/{file}/compare-versions` | Compares all file versions |
-| Changes Summary | `GET /api/ai/students/{id}/files/{file}/changes-summary` | Summarizes version changes |
+| Feature | Endpoint | Who |
+|---------|----------|-----|
+| Report summary | `POST /api/ai/reports/{report}/summary` | Anyone who can view the report |
+| Feedback draft | `POST /api/ai/reports/{report}/feedback-draft` | Reviewers; only the requester can read it |
+| Deadline advice | `POST /api/ai/students/{student}/deadline-risks` | Anyone who can view the student |
+| Poll a result | `GET /api/ai/results/{result}` | The requester |
+
+Each POST stores a pending `ai_results` row and returns at once; `GenerateAiResult` runs after the response is sent, so no queue worker is needed. The `ai.limit` middleware counts these and chat messages against one daily limit per user (`ai_daily_limit` setting, default 50). `DeadlineRiskService` lists late and at-risk items without AI.
 
 ### Chat API
 
@@ -927,54 +920,12 @@ The `AiRagService` provides document-aware chat:
 | `analysis` | Data analysis and statistical guidance |
 | `writing` | Academic writing style and structure |
 
-### Usage Example
-
-```php
-use App\Services\Ai\AiServiceFactory;
-use App\Services\Ai\Features\DeadlineRiskDetector;
-
-// Get configured provider
-$provider = AiServiceFactory::getProvider();
-
-// Chat with context
-$chatService = new \App\Services\Ai\AiChatService($provider);
-$response = $chatService->chat($conversation, "Help me plan my next milestone");
-
-// Analyze deadline risks
-$detector = new DeadlineRiskDetector($provider);
-$analysis = $detector->execute($student);
-// Returns: analysis, at_risk_tasks, overdue_tasks, summary
-
-// Summarize report
-$summarizer = new \App\Services\Ai\Features\ReportSummarizer($provider);
-$summary = $summarizer->execute($report);
-```
-
 ### Adding a New AI Feature
 
-1. Create feature class extending `AiFeature`:
-```php
-namespace App\Services\Ai\Features;
-
-class MyFeature extends AiFeature
-{
-    public function execute(...$args): string|array
-    {
-        $messages = [
-            ['role' => 'system', 'content' => $this->buildSystemPrompt()],
-            ['role' => 'user', 'content' => $this->buildUserMessage(...$args)],
-        ];
-        return $this->call($messages);
-    }
-
-    protected function buildSystemPrompt(): string { /* ... */ }
-    protected function buildUserMessage(...$args): string { /* ... */ }
-}
-```
-
-2. Add controller method in `AiFeatureController`
-
-3. Add route to the `api` prefix group in `routes/web.php`
+1. Add a constant to `AiResult::FEATURES` and a prompt to `AiWriter::write()`
+2. Add an action to `Api\AiResultController` that authorizes and calls `generate()`
+3. Add the route inside the `pro` and `ai.limit` group in `routes/web.php`
+4. Show it with `<x-ai-panel :url="..." :result="..." action="..." />`
 
 ### Extending Provider Support
 

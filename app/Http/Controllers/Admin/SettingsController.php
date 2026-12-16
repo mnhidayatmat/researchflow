@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\LimitAiUsage;
 use App\Models\AiProvider;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
@@ -38,7 +39,10 @@ class SettingsController extends Controller
             ];
         })->toArray();
 
-        return view('admin.settings.ai', compact('providers'));
+        return view('admin.settings.ai', [
+            'providers' => $providers,
+            'dailyLimit' => LimitAiUsage::dailyLimit(),
+        ]);
     }
 
     public function updateAi(Request $request)
@@ -57,7 +61,10 @@ class SettingsController extends Controller
             'providers.*.is_active' => 'boolean',
             'providers.*.is_default' => 'boolean',
             'providers.*.features' => 'nullable|array',
+            'ai_daily_limit' => 'required|integer|min:1|max:1000',
         ]);
+
+        SystemSetting::set('ai_daily_limit', $validated['ai_daily_limit'], 'ai', 'integer');
 
         foreach ($validated['providers'] as $providerData) {
             // Build settings array

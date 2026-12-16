@@ -20,6 +20,11 @@ class Programme extends Model
         return ['is_active' => 'boolean'];
     }
 
+    public function journeyTemplates(): HasMany
+    {
+        return $this->hasMany(JourneyTemplate::class);
+    }
+
     public function students(): HasMany
     {
         return $this->hasMany(Student::class);

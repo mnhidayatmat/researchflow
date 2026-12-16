@@ -18,7 +18,7 @@ class SupervisionOverviewService
         return $students->clone()
             ->where('status', 'active')
             ->with([
-                'user',
+                'user', 'meetings', 'journey.stages.milestones',
                 'tasks' => fn ($q) => $q->where('status', '!=', 'completed'),
                 'progressReports' => fn ($q) => $q->where('status', 'submitted')->oldest('submitted_at'),
             ])
@@ -54,6 +54,18 @@ class SupervisionOverviewService
         $overdue = $student->tasks->whereNotIn('status', ['waiting_review'])->filter(fn ($task) => $task->due_date?->lt(today()));
         if ($overdue->isNotEmpty()) {
             $signals[] = $this->signal(2, 'danger', $overdue->count() . ' overdue ' . Str::plural('task', $overdue->count()), route('tasks.index', [$student, 'sort' => 'due_date']), $overdue->min('due_date'));
+        }
+
+        foreach ($student->meetings as $meeting) {
+            if ($meeting->isReadyToConfirm() && $meeting->supervisor_confirmed_at === null) {
+                $signals[] = $this->signal(2, 'warning', "Notes to confirm: {$meeting->title}", route('meetings.show', [$student, $meeting]));
+            }
+        }
+
+        foreach ($student->journey?->stages->flatMap->milestones ?? [] as $milestone) {
+            if ($milestone->isOverdue()) {
+                $signals[] = $this->signal(2, 'danger', "Milestone overdue: {$milestone->name}", route('milestones.index', $student), $milestone->due_date);
+            }
         }
 
         $gap = $this->daysWithoutReport($student);

@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicationTrackController;
 use App\Http\Controllers\ProgressReportController;
@@ -85,6 +86,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('students/{student}/approve', [Admin\StudentManagementController::class, 'approve'])->name('students.approve');
 
     Route::resource('programmes', Admin\ProgrammeController::class)->except('show');
+    Route::resource('journey-templates', Admin\JourneyTemplateController::class)->except('show');
 
     Route::get('/settings/storage', [UserStorageController::class, 'edit'])->name('settings.storage');
     Route::post('/settings/storage', [UserStorageController::class, 'update'])->name('settings.storage.update');
@@ -157,6 +159,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/students/{student}/meetings', [MeetingController::class, 'store'])->name('meetings.store');
     Route::get('/students/{student}/meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
     Route::put('/students/{student}/meetings/{meeting}', [MeetingController::class, 'update'])->name('meetings.update');
+    Route::post('/students/{student}/meetings/{meeting}/confirm', [MeetingController::class, 'confirm'])->name('meetings.confirm');
+    Route::get('/students/{student}/meetings/{meeting}/log', [MeetingController::class, 'exportLog'])->name('meetings.export');
+    Route::put('/students/{student}/meetings/{meeting}/action-items/{actionItem}', [MeetingController::class, 'toggleActionItem'])->name('meetings.action-items.toggle');
+    Route::post('/students/{student}/meetings/{meeting}/action-items/{actionItem}/task', [MeetingController::class, 'createTask'])->name('meetings.action-items.task');
+    Route::get('/students/{student}/supervision-log', [MeetingController::class, 'log'])->name('meetings.log');
+
+    // Milestones
+    Route::get('/students/{student}/milestones', [MilestoneController::class, 'index'])->name('milestones.index');
+    Route::post('/students/{student}/milestones/apply', [MilestoneController::class, 'apply'])->name('milestones.apply');
+    Route::post('/students/{student}/stages/{stage}/milestones', [MilestoneController::class, 'store'])->name('milestones.store');
+    Route::put('/students/{student}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('milestones.update');
+    Route::delete('/students/{student}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('milestones.destroy');
 
     // Publication tracking
     Route::get('/students/{student}/publications', [PublicationTrackController::class, 'index'])->name('publications.index');

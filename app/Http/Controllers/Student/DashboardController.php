@@ -41,6 +41,8 @@ class DashboardController extends Controller
         $upcomingMeetings = $student->meetings()->where('scheduled_at', '>=', now())->where('status', 'scheduled')->orderBy('scheduled_at')->take(3)->get();
         $recentPublications = $student->publicationTracks()->latest('submission_date')->latest()->take(3)->get();
 
-        return view('student.dashboard', compact('student', 'tasks', 'tasksByStatus', 'upcomingTasks', 'recentReports', 'upcomingMeetings', 'recentPublications'));
+        $nextMilestones = $student->milestones()->where('status', '!=', 'completed')->take(3)->get();
+
+        return view('student.dashboard', compact('student', 'nextMilestones', 'tasks', 'tasksByStatus', 'upcomingTasks', 'recentReports', 'upcomingMeetings', 'recentPublications'));
     }
 }

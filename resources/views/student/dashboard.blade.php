@@ -167,6 +167,26 @@
             </div>
 
             <div class="space-y-6 min-w-0">
+                {{-- Milestones --}}
+                @if($student->journey)
+                <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
+                    <header class="flex items-center justify-between px-5 py-4">
+                        <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Next milestones</h2>
+                        <a href="{{ route('milestones.index', $student) }}" class="press text-sm font-medium text-accent dark:text-dark-accent hover:text-amber-700 px-2 py-2 -mr-2">See all</a>
+                    </header>
+                    <ul class="px-5 pb-5 space-y-3">
+                        @forelse($nextMilestones as $milestone)
+                            <li class="flex items-baseline justify-between gap-3">
+                                <span class="text-sm text-primary dark:text-dark-primary">{{ $milestone->name }}</span>
+                                <span class="shrink-0 text-xs {{ $milestone->isOverdue() ? 'text-danger' : 'text-secondary dark:text-dark-secondary' }}">{{ $milestone->due_date?->format('j M Y') ?? 'No date' }}</span>
+                            </li>
+                        @empty
+                            <li class="text-sm text-secondary dark:text-dark-secondary">All milestones are completed.</li>
+                        @endforelse
+                    </ul>
+                </section>
+                @endif
+
                 {{-- Meetings --}}
                 <section class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
                     <header class="flex items-center justify-between px-5 py-4">

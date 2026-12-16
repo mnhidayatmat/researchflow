@@ -28,14 +28,17 @@
             {{-- Academic Information --}}
             <x-card title="Academic Information" class="mb-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="sm:col-span-2">
-                        <x-select
-                            label="Programme"
-                            name="programme_id"
-                            required
-                            :options="$programmes->pluck('name', 'id')->toArray()"
-                        />
-                    </div>
+                    <x-select
+                        label="Programme"
+                        name="programme_id"
+                        required
+                        :options="$programmes->pluck('name', 'id')->toArray()"
+                    />
+                    <x-select
+                        label="Level (sets the milestones)"
+                        name="student_category"
+                        :options="\App\Models\JourneyTemplate::CATEGORIES"
+                    />
                     <x-select
                         label="Main Supervisor"
                         name="supervisor_id"

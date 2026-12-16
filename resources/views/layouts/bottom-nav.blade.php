@@ -108,10 +108,9 @@
                 'match' => 'meetings.*',
             ],
             [
-                'route' => 'ai.chat',
-                'label' => 'AI Chat',
-                'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-                'match' => 'ai.chat*',
+                'type' => 'more',
+                'label' => 'More',
+                'icon' => 'M4 6h16M4 12h16M4 18h16',
             ],
         ],
         default => [],
@@ -172,6 +171,8 @@
                     'check-square' => 'M9 11l3 3L22 4m1 12a9 9 0 11-18 0 9 9 0 0118 0z',
                     'file-text' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
                     'calendar' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                    'map' => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7',
+                    'table' => 'M3 10h18M3 14h18M10 3v18M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6z',
                     'archive' => 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
                     'gantt-chart' => 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2',
                     'briefcase' => 'M9 6V4a3 3 0 013-3h0a3 3 0 013 3v2m-9 0h10a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h0z',
@@ -186,6 +187,7 @@
                     'admin' => [
                         ['label' => 'Navigation', 'type' => 'header'],
                         ['route' => 'timeline.index', 'label' => 'Gantt Chart', 'icon' => 'gantt-chart'],
+                        ['route' => 'admin.journey-templates.index', 'label' => 'Milestone templates', 'icon' => 'map'],
                         ['label' => 'Settings', 'type' => 'header'],
                         ['route' => 'admin.settings.storage', 'label' => 'Storage', 'icon' => 'hard-drive'],
                         ['route' => 'admin.settings.ai', 'label' => 'AI Providers', 'icon' => 'cpu'],
@@ -203,8 +205,11 @@
                     ],
                     'student' => [
                         ['label' => 'Research', 'type' => 'header'],
+                        ['route' => $studentId ? ['milestones.index', $studentId] : 'student.dashboard', 'label' => 'Milestones', 'icon' => 'map'],
                         ['route' => $studentId ? ['publications.index', $studentId] : 'student.dashboard', 'label' => 'Publications', 'icon' => 'journal'],
                         ['route' => $studentId ? ['files.index', $studentId] : 'student.dashboard', 'label' => 'Vault', 'icon' => 'archive'],
+                        ['route' => $studentId ? ['literature.index', $studentId] : 'student.dashboard', 'label' => 'Literature matrix', 'icon' => 'table'],
+                        ['route' => 'ai.chat', 'label' => 'AI Chat', 'icon' => 'message-circle'],
                     ],
                     default => [],
                 };

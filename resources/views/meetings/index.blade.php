@@ -13,10 +13,15 @@
                 <h2 class="text-base font-semibold text-primary dark:text-dark-primary">Meetings</h2>
                 <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">Supervision meetings for {{ $student->user->name }}</p>
             </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+            @if($confirmedCount)
+                <a href="{{ route('meetings.log', $student) }}" class="press inline-flex items-center justify-center min-h-[44px] sm:min-h-[40px] px-5 rounded-xl text-sm font-medium border border-border dark:border-dark-border text-primary dark:text-dark-primary hover:bg-card dark:hover:bg-dark-card">Supervision log (PDF)</a>
+            @endif
             <a href="{{ route('meetings.create', $student) }}" class="press inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 rounded-xl text-sm font-semibold bg-accent text-white hover:bg-amber-700 shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 Schedule meeting
             </a>
+            </div>
         </div>
 
         @if($meetings->isEmpty())
@@ -53,6 +58,7 @@
                                     <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5 truncate">
                                         {{ $meeting->scheduled_at->format('D, g:i A') }}
                                         · {{ ucfirst(str_replace('_', ' ', $meeting->type)) }}
+                                        @if($meeting->isConfirmed()) · Confirmed @elseif($meeting->isReadyToConfirm()) · Waiting for confirmation @endif
                                         · {{ $modeLabels[$meeting->mode] ?? ucfirst(str_replace('_', ' ', $meeting->mode)) }}
                                         @if($meeting->duration_minutes) · {{ $meeting->duration_minutes }} min @endif
                                     </p>

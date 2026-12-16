@@ -91,6 +91,23 @@
                 </section>
 
                 <section>
+                    <div class="flex items-center justify-between">
+                        <h3 class="section-label">Next milestones</h3>
+                        <a href="{{ route('milestones.index', $student) }}" class="mb-2 px-1 text-[13px] font-medium text-accent hover:text-amber-700">All milestones</a>
+                    </div>
+                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+                        @forelse($nextMilestones as $milestone)
+                            <div class="px-4 py-3">
+                                <p class="text-sm font-medium text-primary dark:text-dark-primary">{{ $milestone->name }}</p>
+                                <p class="text-xs {{ $milestone->isOverdue() ? 'text-danger' : 'text-secondary dark:text-dark-secondary' }}">{{ $milestone->due_date ? ($milestone->isOverdue() ? 'Overdue since ' : 'Due ') . $milestone->due_date->format('j M Y') : 'No due date' }}</p>
+                            </div>
+                        @empty
+                            <p class="px-4 py-4 text-sm text-secondary dark:text-dark-secondary">{{ $student->journey ? 'All milestones are completed.' : 'No milestones set up yet.' }}</p>
+                        @endforelse
+                    </div>
+                </section>
+
+                <section>
                     <h3 class="section-label">Upcoming meetings</h3>
                     <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
                         @forelse($upcomingMeetings as $meeting)

@@ -6,7 +6,8 @@
         $nameParts = preg_split('/\s+/', trim(auth()->user()->name));
         $nameParts = array_values(array_filter($nameParts, fn ($p) => ! preg_match('/^(dr|prof|assoc|associate|ir|ts|mr|mrs|ms|madam|puan|encik|professor)\.?$/i', $p)));
         $firstName = $nameParts[0] ?? auth()->user()->name;
-        $attention = $stats['pending_reviews'] + $stats['tasks_waiting_review'] + $pendingApprovals->count();
+        $attentionCount = $attention->count() + $pendingApprovals->count();
+        $tones = ['warning' => 'bg-warning', 'info' => 'bg-info', 'danger' => 'bg-danger'];
     @endphp
 
     <div class="space-y-8">
@@ -16,8 +17,8 @@
                 <p class="text-xs font-medium text-tertiary dark:text-dark-tertiary">{{ now()->format('l, j F') }}</p>
                 <h1 class="mt-1 text-2xl sm:text-[28px] font-semibold text-primary dark:text-dark-primary">{{ $greeting }}, {{ $firstName }}</h1>
                 <p class="mt-1 text-sm text-secondary dark:text-dark-secondary">
-                    @if($attention > 0)
-                        {{ $attention }} {{ Str::plural('item', $attention) }} need your attention.
+                    @if($attentionCount > 0)
+                        {{ $attentionCount }} {{ Str::plural('student', $attentionCount) }} {{ $attentionCount === 1 ? 'needs' : 'need' }} your attention.
                     @else
                         You're all caught up.
                     @endif
@@ -31,8 +32,8 @@
                 @foreach([
                     ['label' => 'Students', 'value' => $stats['total_students'], 'href' => route('supervisor.students.index'), 'dot' => null],
                     ['label' => 'Active', 'value' => $stats['active_students'], 'href' => route('supervisor.students.index', ['status' => 'active']), 'dot' => 'bg-success'],
-                    ['label' => 'Reports to review', 'value' => $stats['pending_reviews'], 'href' => '#reports', 'dot' => $stats['pending_reviews'] > 0 ? 'bg-warning' : null],
-                    ['label' => 'Tasks to review', 'value' => $stats['tasks_waiting_review'], 'href' => '#tasks', 'dot' => $stats['tasks_waiting_review'] > 0 ? 'bg-info' : null],
+                    ['label' => 'Reports to review', 'value' => $stats['pending_reviews'], 'href' => '#attention', 'dot' => $stats['pending_reviews'] > 0 ? 'bg-warning' : null],
+                    ['label' => 'Tasks to review', 'value' => $stats['tasks_waiting_review'], 'href' => '#attention', 'dot' => $stats['tasks_waiting_review'] > 0 ? 'bg-info' : null],
                 ] as $i => $stat)
                     <a href="{{ $stat['href'] }}"
                        class="press group block px-5 py-4 sm:px-6 sm:py-5 border-border dark:border-dark-border hover:bg-surface dark:hover:bg-dark-surface active:bg-surface {{ $i % 2 === 1 ? 'border-l' : '' }} {{ $i >= 2 ? 'border-t lg:border-t-0' : '' }} {{ $i === 2 ? 'lg:border-l' : '' }}">
@@ -92,8 +93,43 @@
         @endif
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
+            <div class="lg:col-span-2 space-y-8">
+            {{-- Needs attention --}}
+            <section id="attention" class="scroll-mt-24">
+                <h2 class="section-label">Needs attention</h2>
+                <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border dark:divide-dark-border">
+                    @forelse($attention as $row)
+                        <div class="px-4 sm:px-5 py-4" x-data="{ all: false }">
+                            <a href="{{ route('supervisor.students.show', $row['student']) }}" class="flex items-center gap-3 group">
+                                <x-avatar :name="$row['student']->user->name" size="sm" />
+                                <p class="text-sm font-medium text-primary dark:text-dark-primary group-hover:text-accent truncate">{{ $row['student']->user->name }}</p>
+                            </a>
+                            <ul class="mt-2 ml-11 space-y-0.5">
+                                @foreach($row['signals'] as $signal)
+                                    <li @if($loop->index >= 4) x-show="all" x-cloak @endif>
+                                        <a href="{{ $signal['url'] }}" class="flex items-center gap-2.5 py-1.5 text-sm text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary">
+                                            <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $tones[$signal['tone']] }}"></span>
+                                            <span class="flex-1 min-w-0 truncate">{{ $signal['label'] }}</span>
+                                            @if($signal['since'])<span class="shrink-0 text-xs text-tertiary">{{ $signal['since']->format('j M') }}</span>@endif
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            @if(count($row['signals']) > 4)
+                                <button type="button" x-show="!all" @click="all = true" class="ml-11 py-1 text-[13px] font-medium text-accent hover:text-amber-700">Show {{ count($row['signals']) - 4 }} more</button>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="px-6 py-12 text-center">
+                            <p class="text-sm font-medium text-primary dark:text-dark-primary">Nothing waiting for you</p>
+                            <p class="mt-1 text-xs text-secondary dark:text-dark-secondary">Reports to review, overdue work and students without a recent report appear here.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+
             {{-- Students --}}
-            <section class="lg:col-span-2">
+            <section>
                 <div class="flex items-center justify-between">
                     <h2 class="section-label">My students</h2>
                     @if($students->count() > 0)
@@ -126,32 +162,27 @@
                     @endforelse
                 </div>
             </section>
+            </div>
 
             <div class="space-y-8">
-                {{-- Reports to review --}}
-                <section id="reports" class="scroll-mt-24">
-                    <div class="flex items-center justify-between">
-                        <h2 class="section-label">Reports to review</h2>
-                        <span class="mb-2 px-1 text-[11px] font-medium tabular-nums text-tertiary">{{ $pendingReports->count() }}</span>
-                    </div>
-                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
-                        <div class="max-h-[320px] overflow-y-auto scrollbar-thin divide-y divide-border-light dark:divide-dark-border">
-                            @forelse($pendingReports as $report)
-                                <a href="{{ route('reports.show', [$report->student_id, $report]) }}" class="group flex items-center gap-3 px-4 py-3 hover:bg-surface dark:hover:bg-dark-surface active:bg-surface transition-colors">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-warning shrink-0"></span>
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $report->title }}</p>
-                                        <p class="text-xs text-secondary dark:text-dark-secondary truncate">{{ $report->student->user->name }} · {{ $report->submitted_at?->diffForHumans() ?? 'Recently' }}</p>
-                                    </div>
-                                    <svg class="w-4 h-4 text-tertiary/70 group-hover:text-tertiary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                                </a>
-                            @empty
-                                <div class="px-4 py-8 text-center">
-                                    <svg class="mx-auto w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    <p class="mt-2 text-xs text-secondary dark:text-dark-secondary">No reports waiting</p>
+                {{-- Upcoming meetings --}}
+                <section>
+                    <h2 class="section-label">Upcoming meetings</h2>
+                    <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
+                        @forelse($upcomingMeetings as $meeting)
+                            <a href="{{ route('meetings.show', [$meeting->student_id, $meeting]) }}" class="group flex items-center gap-3 px-4 py-3 hover:bg-surface dark:hover:bg-dark-surface active:bg-surface transition-colors">
+                                <div class="w-10 shrink-0 text-center">
+                                    <p class="text-[10px] font-semibold uppercase text-danger">{{ $meeting->scheduled_at->format('M') }}</p>
+                                    <p class="text-base font-semibold leading-none tabular-nums text-primary dark:text-dark-primary">{{ $meeting->scheduled_at->format('j') }}</p>
                                 </div>
-                            @endforelse
-                        </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $meeting->title }}</p>
+                                    <p class="text-xs text-secondary dark:text-dark-secondary truncate">{{ $meeting->student->user->name }} · {{ $meeting->scheduled_at->format('D, g:i A') }}</p>
+                                </div>
+                            </a>
+                        @empty
+                            <p class="px-4 py-4 text-sm text-secondary dark:text-dark-secondary">Nothing scheduled.</p>
+                        @endforelse
                     </div>
                 </section>
 
@@ -177,33 +208,5 @@
                 </section>
             </div>
         </div>
-
-        {{-- Tasks waiting review --}}
-        @if($tasksForReview->count() > 0)
-        <section id="tasks" class="scroll-mt-24">
-            <div class="flex items-center justify-between">
-                <h2 class="section-label">Tasks waiting for review</h2>
-                <span class="mb-2 px-1 text-[11px] font-medium tabular-nums text-tertiary">{{ $tasksForReview->count() }}</span>
-            </div>
-            <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden divide-y divide-border-light dark:divide-dark-border">
-                @foreach($tasksForReview as $task)
-                    @php $overdue = $task->due_date && $task->due_date->isPast(); @endphp
-                    <a href="{{ route('tasks.show', [$task->student_id, $task]) }}" class="group flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-surface dark:hover:bg-dark-surface active:bg-surface transition-colors">
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-primary dark:text-dark-primary truncate">{{ $task->title }}</p>
-                            <p class="text-xs text-secondary dark:text-dark-secondary truncate">
-                                {{ $task->student->user->name }}
-                                @if($task->due_date)
-                                    · <span class="{{ $overdue ? 'text-danger' : '' }}">Due {{ $task->due_date->format('j M') }}</span>
-                                @endif
-                            </p>
-                        </div>
-                        <x-status-badge :status="$task->status" size="sm" />
-                        <svg class="w-4 h-4 text-tertiary/70 group-hover:text-tertiary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-        @endif
     </div>
 </x-layouts.app>

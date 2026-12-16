@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\MeetingActionItem;
 use App\Models\Task;
 use App\Notifications\SupervisionAlert;
 
@@ -21,6 +22,9 @@ class TaskObserver
         if (!$task->wasChanged('status')) {
             return;
         }
+
+        $done = $task->status === 'completed';
+        MeetingActionItem::where('task_id', $task->id)->update(['is_completed' => $done, 'completed_at' => $done ? now() : null]);
 
         $student = $task->student;
 

@@ -79,8 +79,7 @@ class TaskController extends Controller
     {
         $this->authorize('view', $student);
 
-        // Get all available milestones
-        $milestones = \App\Models\Milestone::orderBy('name')->get();
+        $milestones = $student->milestones()->get();
 
         // Get parent tasks for subtask selection
         $parentTasks = $student->tasks()
@@ -98,7 +97,7 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'milestone_id' => 'nullable|exists:milestones,id',
+            'milestone_id' => ['nullable', Rule::in($student->milestones()->pluck('id'))],
             'parent_id' => ['nullable', Rule::exists('tasks', 'id')->where('student_id', $student->id)],
             'priority' => 'required|in:low,medium,high,urgent',
             'start_date' => 'nullable|date',
@@ -126,8 +125,7 @@ class TaskController extends Controller
     {
         $this->authorize('update', $task);
 
-        // Get all available milestones
-        $milestones = \App\Models\Milestone::orderBy('name')->get();
+        $milestones = $student->milestones()->get();
 
         // Get parent tasks for subtask selection
         $parentTasks = $student->tasks()
@@ -146,7 +144,7 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'milestone_id' => 'nullable|exists:milestones,id',
+            'milestone_id' => ['nullable', Rule::in($student->milestones()->pluck('id'))],
             'priority' => 'required|in:low,medium,high,urgent',
             'status' => 'required|in:' . implode(',', Task::STATUSES),
             'start_date' => 'nullable|date',

@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Meeting;
 use App\Models\ProgressReport;
 use App\Models\Task;
+use App\Services\SupervisionOverviewService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(SupervisionOverviewService $overview)
     {
         $studentIds = $this->effectiveSupervisedStudentsQuery()->pluck('id');
 
@@ -43,17 +44,15 @@ class DashboardController extends Controller
 
         $stats['pending_approvals'] = $pendingApprovals->count();
 
-        $pendingReports = ProgressReport::with('student.user')
+        $attention = $overview->needingAttention($this->effectiveSupervisedStudentsQuery());
+
+        $upcomingMeetings = Meeting::with('student.user')
             ->whereIn('student_id', $studentIds)
-            ->where('status', 'submitted')
-            ->latest('submitted_at')
+            ->where('scheduled_at', '>=', now())
+            ->where('status', 'scheduled')
+            ->orderBy('scheduled_at')
             ->take(5)->get();
 
-        $tasksForReview = Task::with('student.user')
-            ->whereIn('student_id', $studentIds)
-            ->where('status', 'waiting_review')
-            ->latest()->take(5)->get();
-
-        return view('supervisor.dashboard', compact('stats', 'students', 'pendingReports', 'tasksForReview', 'pendingApprovals'));
+        return view('supervisor.dashboard', compact('stats', 'students', 'attention', 'upcomingMeetings', 'pendingApprovals'));
     }
 }

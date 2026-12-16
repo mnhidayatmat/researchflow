@@ -41,6 +41,8 @@ class StudentViewController extends Controller
             'publicationTracks' => fn($q) => $q->latest('submission_date')->latest(),
         ]);
 
-        return view('supervisor.students.show', compact('student'));
+        $nextMilestones = $student->milestones()->where('status', '!=', 'completed')->take(3)->get();
+
+        return view('supervisor.students.show', compact('student', 'nextMilestones'));
     }
 }

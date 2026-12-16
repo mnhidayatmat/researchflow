@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MeetingActionItem extends Model
 {
     protected $fillable = [
-        'meeting_id', 'assigned_to', 'description', 'due_date', 'is_completed', 'completed_at',
+        'meeting_id', 'assigned_to', 'task_id', 'description', 'due_date', 'is_completed', 'completed_at',
     ];
 
     protected function casts(): array
@@ -17,5 +17,6 @@ class MeetingActionItem extends Model
     }
 
     public function meeting(): BelongsTo { return $this->belongsTo(Meeting::class); }
+    public function task(): BelongsTo { return $this->belongsTo(Task::class); }
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
 }

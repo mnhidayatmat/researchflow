@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Task;
 use App\Observers\MeetingObserver;
 use App\Observers\ProgressReportObserver;
+use App\Observers\StudentObserver;
 use App\Observers\TaskObserver;
 use App\Policies\ProgressReportPolicy;
 use App\Policies\StudentPolicy;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
 
         Meeting::observe(MeetingObserver::class);
         ProgressReport::observe(ProgressReportObserver::class);
+        Student::observe(StudentObserver::class);
         Task::observe(TaskObserver::class);
 
         // Super admin gate

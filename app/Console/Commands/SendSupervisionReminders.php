@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Milestone;
 use App\Models\Student;
 use App\Notifications\SupervisionAlert;
 use App\Services\SupervisionOverviewService;
@@ -36,7 +37,9 @@ class SendSupervisionReminders extends Command
 
     private function remindAboutTasks(Student $student): int
     {
-        $tasks = $student->tasks()->whereNotIn('status', ['completed', 'waiting_review'])->whereNotNull('due_date')->orderBy('due_date')->get();
+        $tasks = $student->tasks()->whereNotIn('status', ['completed', 'waiting_review'])->whereNotNull('due_date')->get()->toBase()
+            ->merge($student->milestones()->where('status', '!=', 'completed')->whereNotNull('due_date')->get())
+            ->sortBy('due_date');
 
         $dueSoon = $tasks->filter(fn ($task) => in_array((int) today()->diffInDays($task->due_date), [1, 3], true));
         $overdue = $tasks->filter(function ($task) {
@@ -52,8 +55,8 @@ class SendSupervisionReminders extends Command
                 continue;
             }
 
-            $count = $group->count() . ' ' . Str::plural('task', $group->count());
-            $items = $group->map(fn ($task) => "{$task->title} (due {$task->due_date->format('j M Y')})")->values()->all();
+            $count = $group->count() . ' ' . Str::plural($group->contains(fn ($item) => $item instanceof Milestone) ? 'deadline' : 'task', $group->count());
+            $items = $group->map(fn ($task) => ($task instanceof Milestone ? "Milestone: {$task->name}" : $task->title) . " (due {$task->due_date->format('j M Y')})")->values()->all();
 
             $sent += $this->send($student, 'student', new SupervisionAlert(
                 'reminders',

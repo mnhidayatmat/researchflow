@@ -14,6 +14,7 @@
                 ['route' => 'admin.dashboard', 'icon' => 'home', 'label' => 'Dashboard'],
                 ['route' => 'admin.students.index', 'icon' => 'users', 'label' => 'Students'],
                 ['route' => 'admin.programmes.index', 'icon' => 'folder', 'label' => 'Programmes'],
+                ['route' => 'admin.journey-templates.index', 'icon' => 'map', 'label' => 'Milestones'],
                 ['route' => 'ai.chat', 'icon' => 'message-circle', 'label' => 'AI Assistant'],
                 ['route' => 'timeline.index', 'icon' => 'gantt-chart', 'label' => 'Gantt Chart'],
             ],
@@ -90,6 +91,7 @@
     if ($studentId && $displayRole === 'student') {
         $navGroups[$displayRole]['research'] = [
             ['route' => ['tasks.index', $studentId], 'icon' => 'check-square', 'label' => 'Tasks'],
+            ['route' => ['milestones.index', $studentId], 'icon' => 'map', 'label' => 'Milestones'],
             ['route' => ['reports.index', $studentId], 'icon' => 'file-text', 'label' => 'Reports'],
             ['route' => ['meetings.index', $studentId], 'icon' => 'calendar', 'label' => 'Meetings'],
             ['route' => ['publications.index', $studentId], 'icon' => 'journal', 'label' => 'Publications'],

@@ -50,7 +50,7 @@
 
                 <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border p-5 sm:p-6">
                     <h3 class="text-sm font-semibold text-primary dark:text-dark-primary mb-3">Notes</h3>
-                    @if($meeting->status === 'completed' && $meeting->notes)
+                    @if($meeting->isConfirmed())
                         <div class="text-sm text-secondary dark:text-dark-secondary leading-relaxed whitespace-pre-wrap">{{ $meeting->notes }}</div>
                     @else
                         <form method="POST" action="{{ route('meetings.update', [$student, $meeting]) }}"
@@ -104,6 +104,41 @@
                     @endif
                 </div>
 
+                @if($meeting->status === 'completed')
+                    <div class="bg-card dark:bg-dark-card rounded-2xl border {{ $mayConfirm ? 'border-accent/40' : 'border-border dark:border-dark-border' }} p-5 sm:p-6">
+                        <h3 class="text-sm font-semibold text-primary dark:text-dark-primary">Confirmation</h3>
+                        <p class="text-xs text-secondary dark:text-dark-secondary mt-0.5">
+                            @if($meeting->isConfirmed())
+                                Both sides confirmed these notes. They are locked and part of the supervision log.
+                            @elseif(blank($meeting->notes))
+                                Write the notes first. The student and a supervisor can then confirm them.
+                            @else
+                                The notes join the supervision log once the student and a supervisor confirm them. Any change clears the confirmations.
+                            @endif
+                        </p>
+                        <dl class="mt-4 space-y-2 text-sm">
+                            @foreach([
+                                [$student->user->name, $meeting->student_confirmed_at],
+                                [$meeting->supervisorConfirmer?->name ?? $student->supervisor?->name ?? 'Supervisor', $meeting->supervisor_confirmed_at],
+                            ] as [$name, $confirmedAt])
+                                <div class="flex items-center justify-between gap-4">
+                                    <dt class="text-primary dark:text-dark-primary truncate">{{ $name }}</dt>
+                                    <dd class="shrink-0 {{ $confirmedAt ? 'text-success' : 'text-secondary dark:text-dark-secondary' }}">{{ $confirmedAt ? 'Confirmed ' . $confirmedAt->timezone(\App\Services\SupervisionLogService::TIMEZONE)->format('j M Y') : 'Not confirmed' }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                        @if($mayConfirm)
+                            <form method="POST" action="{{ route('meetings.confirm', [$student, $meeting]) }}" class="mt-5">
+                                @csrf
+                                <input type="hidden" name="version" value="{{ $meeting->notesVersion() }}">
+                                <button type="submit" class="press min-h-[44px] px-6 rounded-xl text-sm font-semibold bg-success text-white hover:bg-emerald-700">Confirm notes</button>
+                            </form>
+                        @elseif($meeting->isConfirmed())
+                            <a href="{{ route('meetings.export', [$student, $meeting]) }}" class="press inline-flex items-center mt-5 min-h-[44px] px-5 rounded-xl text-sm font-medium border border-border dark:border-dark-border text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Download PDF</a>
+                        @endif
+                    </div>
+                @endif
+
                 @if($total)
                     <div class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
                         <div class="px-5 sm:px-6 py-4 border-b border-border dark:border-dark-border flex items-center justify-between">
@@ -113,11 +148,14 @@
                         <div class="divide-y divide-border dark:divide-dark-border">
                             @foreach($meeting->actionItems as $item)
                                 <div class="flex items-start gap-3 px-5 sm:px-6 py-3.5">
-                                    <div class="w-5 h-5 mt-0.5 rounded-full border-2 shrink-0 flex items-center justify-center {{ $item->is_completed ? 'bg-success border-success' : 'border-border dark:border-dark-border' }}">
+                                    <form method="POST" action="{{ route('meetings.action-items.toggle', [$student, $meeting, $item]) }}" class="contents">
+                                    @csrf @method('PUT')
+                                    <button type="submit" @disabled($item->task) aria-label="{{ $item->is_completed ? 'Mark as open' : 'Mark as done' }}" class="w-5 h-5 mt-0.5 rounded-full border-2 shrink-0 flex items-center justify-center {{ $item->is_completed ? 'bg-success border-success' : 'border-border dark:border-dark-border' }}">
                                         @if($item->is_completed)
                                             <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                         @endif
-                                    </div>
+                                    </button>
+                                    </form>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm {{ $item->is_completed ? 'line-through text-tertiary' : 'text-primary dark:text-dark-primary' }}">{{ $item->description }}</p>
                                         @if($item->assignee || $item->due_date)
@@ -128,6 +166,14 @@
                                             </p>
                                         @endif
                                     </div>
+                                    @if($item->task)
+                                        <a href="{{ route('tasks.show', [$student, $item->task]) }}" class="shrink-0 text-[13px] font-medium text-accent hover:text-amber-700">Open task</a>
+                                    @elseif(!$item->is_completed)
+                                        <form method="POST" action="{{ route('meetings.action-items.task', [$student, $meeting, $item]) }}" class="shrink-0">
+                                            @csrf
+                                            <button type="submit" class="text-[13px] font-medium text-accent hover:text-amber-700">Make task</button>
+                                        </form>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

@@ -20,6 +20,8 @@ class MeetingObserver
             $this->announce($meeting, 'Meeting cancelled', "“{$meeting->title}” on {$this->time($meeting)} was cancelled.");
         } elseif ($meeting->wasChanged('scheduled_at')) {
             $this->announce($meeting, 'Meeting moved', "“{$meeting->title}” is now on {$this->time($meeting)}.");
+        } elseif ($meeting->wasChanged(['status', 'notes']) && $meeting->isReadyToConfirm()) {
+            $this->announce($meeting, 'Meeting notes to confirm', "The notes of “{$meeting->title}” are ready. Please read and confirm them.");
         }
     }
 

@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Notifications\SupervisionAlert;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +48,13 @@ class Student extends Model
     public function files(): HasMany { return $this->hasMany(File::class); }
     public function folders(): HasMany { return $this->hasMany(Folder::class); }
     public function meetings(): HasMany { return $this->hasMany(Meeting::class); }
+
+    public function journey(): HasOne { return $this->hasOne(ResearchJourney::class); }
+
+    public function milestones(): Builder
+    {
+        return Milestone::whereHas('stage.journey', fn ($q) => $q->where('student_id', $this->id))->orderBy('due_date');
+    }
 
     public function supervisors(): Collection
     {

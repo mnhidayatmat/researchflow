@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Programme;
 use App\Models\Student;
 use App\Models\User;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Services\FileService;
-use App\Services\JourneyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -34,12 +34,14 @@ class StudentManagementController extends Controller
         return view('admin.students.create', compact('programmes', 'supervisors'));
     }
 
-    public function store(Request $request, FileService $fileService, JourneyService $journeyService)
+    public function store(Request $request, FileService $fileService, EmailVerificationController $emailVerification)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
             'matric_number' => 'nullable|string|unique:users',
+            'password' => 'required|min:8|confirmed',
+            'student_category' => 'nullable|in:fyp,master,phd',
             'programme_id' => 'required|exists:programmes,id',
             'supervisor_id' => 'nullable|exists:users,id',
             'cosupervisor_id' => 'nullable|exists:users,id',
@@ -52,7 +54,7 @@ class StudentManagementController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($validated['password']),
             'role' => 'student',
             'matric_number' => $validated['matric_number'] ?? null,
             'status' => 'active',
@@ -60,6 +62,7 @@ class StudentManagementController extends Controller
 
         $student = $user->student()->create([
             'programme_id' => $validated['programme_id'],
+            'student_category' => $validated['student_category'] ?? null,
             'supervisor_id' => $validated['supervisor_id'] ?? null,
             'cosupervisor_id' => $validated['cosupervisor_id'] ?? null,
             'research_title' => $validated['research_title'] ?? null,
@@ -71,14 +74,15 @@ class StudentManagementController extends Controller
 
         $fileService->createDefaultFolders($student);
 
-        // Auto-assign journey template if programme has a default
-        $programme = Programme::find($validated['programme_id']);
-        $template = $programme->journeyTemplates()->where('is_default', true)->first();
-        if ($template) {
-            $journeyService->instantiateFromTemplate($student, $template);
+        try {
+            $emailVerification->sendVerificationEmail($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('admin.students.index')->with('warning', 'Student created, but the verification email could not be sent. The student can request it again from the sign-in page.');
         }
 
-        return redirect()->route('admin.students.index')->with('success', 'Student created successfully.');
+        return redirect()->route('admin.students.index')->with('success', 'Student created. They must verify their email before signing in.');
     }
 
     public function show(Student $student)

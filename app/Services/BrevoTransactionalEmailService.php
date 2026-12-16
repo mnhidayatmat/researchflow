@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Notifications\SupervisionAlert;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -74,6 +75,25 @@ class BrevoTransactionalEmailService
             'htmlContent' => view('emails.auth.verify-email', [
                 'recipientName' => $recipientName,
                 'verificationUrl' => $verificationUrl,
+            ])->render(),
+        ]);
+    }
+
+    public function sendAlert(string $recipientEmail, string $recipientName, SupervisionAlert $alert): void
+    {
+        $this->send([
+            'sender' => [
+                'name' => config('services.brevo.sender_name'),
+                'email' => config('services.brevo.sender_email'),
+            ],
+            'to' => [[
+                'email' => $recipientEmail,
+                'name' => $recipientName,
+            ]],
+            'subject' => $alert->title,
+            'htmlContent' => view('emails.notifications.alert', [
+                'recipientName' => $recipientName,
+                'alert' => $alert,
             ])->render(),
         ]);
     }

@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Notifications\SupervisionAlert;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 
 class Student extends Model
 {
@@ -42,4 +46,30 @@ class Student extends Model
     public function files(): HasMany { return $this->hasMany(File::class); }
     public function folders(): HasMany { return $this->hasMany(Folder::class); }
     public function meetings(): HasMany { return $this->hasMany(Meeting::class); }
+
+    public function supervisors(): Collection
+    {
+        return collect([$this->supervisor, $this->cosupervisor])->filter()->unique('id')->values();
+    }
+
+    public function notifySupervisors(SupervisionAlert $alert): void
+    {
+        $this->deliver($this->supervisors(), $alert);
+    }
+
+    public function notifyStudent(SupervisionAlert $alert): void
+    {
+        $this->deliver(collect([$this->user]), $alert);
+    }
+
+    private function deliver(Collection $recipients, SupervisionAlert $alert): void
+    {
+        $recipients = $recipients->filter()->where('id', '!=', Auth::id());
+
+        try {
+            Notification::send($recipients, $alert);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
 }

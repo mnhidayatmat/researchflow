@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicationTrackController;
 use App\Http\Controllers\ProgressReportController;
 use App\Http\Controllers\Supervisor\CollaboratorController;
@@ -197,6 +198,8 @@ Route::middleware('auth')->group(function () {
 
     // User Settings
     Route::post('/settings/theme', [UserSettingsController::class, 'updateTheme'])->name('settings.theme');
+    Route::get('/settings/notifications', [NotificationController::class, 'edit'])->name('settings.notifications');
+    Route::put('/settings/notifications', [NotificationController::class, 'update'])->name('settings.notifications.update');
 
     // API routes for AJAX requests (using web middleware for session auth)
     Route::prefix('api')->group(function () {

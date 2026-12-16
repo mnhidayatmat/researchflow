@@ -77,7 +77,7 @@ class TaskApiController extends Controller
             if (isset($taskData['status'])) {
                 $update['status'] = $taskData['status'];
             }
-            Task::where('id', $taskData['id'])->update($update);
+            $tasks->get($taskData['id'])->update($update);
         }
 
         return response()->json(['success' => true]);

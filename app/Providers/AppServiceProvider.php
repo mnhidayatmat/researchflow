@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Meeting;
 use App\Models\ProgressReport;
 use App\Models\Student;
 use App\Models\Task;
+use App\Observers\MeetingObserver;
+use App\Observers\ProgressReportObserver;
+use App\Observers\TaskObserver;
 use App\Policies\ProgressReportPolicy;
 use App\Policies\StudentPolicy;
 use App\Policies\TaskPolicy;
@@ -23,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Student::class, StudentPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(ProgressReport::class, ProgressReportPolicy::class);
+
+        Meeting::observe(MeetingObserver::class);
+        ProgressReport::observe(ProgressReportObserver::class);
+        Task::observe(TaskObserver::class);
 
         // Super admin gate
         Gate::before(function ($user, $ability) {

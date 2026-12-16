@@ -297,22 +297,6 @@
                 }
             }
         }
-
-        function notifications() {
-            return {
-                open: false,
-                unreadCount: 0,
-                items: [],
-                async init() {
-                    try {
-                        const res = await axios.get('/api/notifications');
-                        this.unreadCount = res.data.unread_count;
-                        this.items = res.data.notifications;
-                    } catch(e) {}
-                },
-                toggle() { this.open = !this.open; }
-            }
-        }
     </script>
     @stack('scripts')
 </body>

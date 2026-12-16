@@ -27,7 +27,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
     protected $fillable = [
         'name', 'email', 'password', 'role', 'staff_id', 'matric_number',
         'phone', 'avatar', 'department', 'faculty', 'university_name', 'status', 'plan', 'bio',
-        'theme', 'google_id', 'google_avatar', 'title',
+        'theme', 'notification_preferences', 'google_id', 'google_avatar', 'title',
     ];
 
     public function isPro(): bool
@@ -44,6 +44,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -53,6 +54,13 @@ class User extends Authenticatable implements MustVerifyEmailContract
     public function isStudent(): bool { return $this->role === 'student'; }
 
     public function awaitsAdminApproval(): bool { return $this->isSupervisor() && $this->status === 'pending'; }
+
+    public function wantsEmailAbout(string $category): bool
+    {
+        return $this->hasVerifiedEmail()
+            && $this->status === 'active'
+            && ($this->notification_preferences[$category] ?? true);
+    }
 
     // Relationships
     public function student(): HasOne

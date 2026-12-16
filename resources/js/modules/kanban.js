@@ -3,6 +3,7 @@
  * Provides drag-and-drop Kanban functionality for task management
  */
 
+import Sortable from 'sortablejs';
 import { taskApi } from './api.js';
 
 /**
@@ -28,23 +29,9 @@ export function initKanbanBoard(options = {}) {
         csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
         columnCounts: {},
 
-        async init() {
-            await this.loadSortableLibrary();
+        init() {
             this.initializeSortables();
             this.updateAllColumnCounts();
-        },
-
-        async loadSortableLibrary() {
-            return new Promise((resolve) => {
-                if (typeof Sortable !== 'undefined') {
-                    resolve();
-                    return;
-                }
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js';
-                script.onload = resolve;
-                document.head.appendChild(script);
-            });
         },
 
         initializeSortables() {

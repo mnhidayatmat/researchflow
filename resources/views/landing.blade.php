@@ -11,42 +11,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600&display=swap" rel="stylesheet">
 
-    <script src="{{ asset('js/tailwind.js') }}"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-                        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        ink: '#1a1a2e',
-                        paper: '#faf9f7',
-                        cream: '#f5f3ef',
-                        amber: {
-                            400: '#f59e0b',
-                            500: '#d97706',
-                            600: '#b45309',
-                            700: '#92400e',
-                        },
-                        sage: {
-                            50: '#f7f9f7',
-                            100: '#e8ede9',
-                            200: '#d5e0d8',
-                            300: '#b8c9b9',
-                            400: '#9aab9b',
-                            500: '#7d8a7e',
-                        }
-                    },
-                    letterSpacing: {
-                        editorial: '0.02em',
-                        wide: '0.15em',
-                    }
-                }
-            }
-        }
-    </script>
 
     <style>
         /* Base */
@@ -204,6 +168,7 @@
         .stagger-children > *:nth-child(5) { animation-delay: 0.5s; }
         .stagger-children > *:nth-child(6) { animation-delay: 0.6s; }
     </style>
+    @vite('resources/css/landing.css')
 </head>
 <body class="font-sans text-ink">
     <!-- Grain overlay -->

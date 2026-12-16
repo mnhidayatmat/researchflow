@@ -5,91 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AiProvider;
 use App\Models\SystemSetting;
-use App\Services\Storage\StorageManager;
-use App\Services\Storage\StorageTestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
 {
-    public function __construct(
-        protected StorageManager $storageManager,
-        protected StorageTestService $storageTestService
-    ) {}
-
-    public function storage()
-    {
-        $currentDisk = SystemSetting::get('storage_disk', 'local');
-        $settings = SystemSetting::where('group', 'storage')->pluck('value', 'key');
-        $storageStats = [];
-
-        try {
-            if ($currentDisk === 'do_spaces' || $currentDisk === 'google_drive') {
-                $storageStats = $this->storageTestService->getStorageStats($currentDisk);
-            }
-        } catch (\Exception $e) {
-            $storageStats = ['error' => $e->getMessage()];
-        }
-
-        return view('admin.settings.storage', compact('currentDisk', 'settings', 'storageStats'));
-    }
-
-    public function updateStorage(Request $request)
-    {
-        $validated = $request->validate([
-            'storage_disk' => 'required|in:local,do_spaces,google_drive',
-            'do_spaces_key' => 'nullable|string',
-            'do_spaces_secret' => 'nullable|string',
-            'do_spaces_region' => 'nullable|string',
-            'do_spaces_bucket' => 'nullable|string',
-            'do_spaces_endpoint' => 'nullable|string',
-            'google_drive_client_id' => 'nullable|string',
-            'google_drive_client_secret' => 'nullable|string',
-            'google_drive_refresh_token' => 'nullable|string',
-            'google_drive_folder_id' => 'nullable|string',
-        ]);
-
-        // Don't update placeholder password values
-        foreach ($validated as $key => $value) {
-            if ($value === '••••••••') {
-                unset($validated[$key]);
-                continue;
-            }
-
-            if ($value !== null && $key !== 'storage_disk') {
-                SystemSetting::set($key, $value, 'storage');
-            }
-        }
-
-        // Always update the disk selection
-        SystemSetting::set('storage_disk', $request->input('storage_disk'), 'storage');
-
-        return back()->with('success', 'Storage settings updated.');
-    }
-
-    public function testStorage(Request $request)
-    {
-        $disk = $request->input('disk', 'local');
-
-        $result = $this->storageTestService->testConnection($disk);
-
-        $statusCode = $result['success'] ? 200 : 422;
-
-        return response()->json($result, $statusCode);
-    }
-
-    public function getStorageStats(Request $request)
-    {
-        $disk = $request->input('disk', 'local');
-
-        try {
-            $stats = $this->storageTestService->getStorageStats($disk);
-            return response()->json(['success' => true, 'stats' => $stats]);
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
-        }
-    }
-
     public function ai()
     {
         $providers = AiProvider::all()->map(function ($provider) {

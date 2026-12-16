@@ -1,0 +1,25 @@
+.gantt-container { overflow: visible; position: relative; }
+.gantt .bar { fill: #D97706; cursor: pointer; transition: fill 0.2s, filter 0.2s; }
+.gantt .bar:hover { filter: brightness(1.08); }
+.gantt .bar-progress { fill: rgba(0, 0, 0, 0.16) !important; }
+.gantt .gantt-backlog .bar { fill: #A8A29E; }
+.gantt .gantt-completed .bar { fill: #10B981; }
+.gantt .gantt-in-progress .bar { fill: #F59E0B; }
+.gantt .gantt-waiting-review .bar { fill: #F97316; }
+.gantt .gantt-revision .bar { fill: #8B5CF6; }
+.gantt .gantt-planned .bar { fill: #3B82F6; }
+.gantt .gantt-milestone .bar { fill: #DC2626; }
+.gantt .bar-label { display: none; }
+.gantt .grid-header { fill: #FAFAF9; stroke: #E5E5E4; }
+.gantt .grid-row, .gantt .grid-row:nth-child(even) { fill: transparent; }
+.gantt .row-line { stroke: #F5F5F4; }
+.gantt .tick { stroke: #E7E5E4; stroke-width: 1; }
+.gantt .lower-text, .gantt .upper-text { fill: #57534E; font-size: 11px; font-weight: 600; }
+.dark .gantt .grid-header { fill: #1C1C1E; stroke: #2C2C2E; }
+.dark .gantt .lower-text, .dark .gantt .upper-text { fill: #86868B; }
+.dark .gantt .tick, .dark .gantt .row-line { stroke: #2C2C2E; }
+.dark .gantt .today-highlight { fill: rgba(255, 159, 10, 0.12); }
+.gantt-task-list::-webkit-scrollbar { width: 6px; }
+.gantt-timeline::-webkit-scrollbar { width: 8px; height: 8px; }
+.gantt-task-list::-webkit-scrollbar-thumb, .gantt-timeline::-webkit-scrollbar-thumb { background-color: #D6D3D1; border-radius: 9999px; }
+.dark .gantt-task-list::-webkit-scrollbar-thumb, .dark .gantt-timeline::-webkit-scrollbar-thumb { background-color: #3A3A3C; }

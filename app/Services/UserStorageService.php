@@ -115,9 +115,14 @@ class UserStorageService
             throw new \RuntimeException('Your assigned supervisor has not connected their Google Drive yet. Please ask them to connect Google Drive in their storage settings before uploading attachments.');
         }
 
-        $profile = $this->profileFor($storageOwner);
-
-        return $this->uploadToGoogleDrive($file, $student, $storageOwner, $profile);
+        return [
+            'attachment_original_name' => $file->getClientOriginalName(),
+            'attachment_mime_type' => $file->getMimeType(),
+            'attachment_size' => $file->getSize(),
+            'attachment_disk' => 'google_drive',
+            'attachment_path' => $this->storeOnDrive($file, $student, $storageOwner, ['reports']),
+            'attachment_storage_owner_id' => $storageOwner->id,
+        ];
     }
 
     public function deleteReportAttachment(ProgressReport $report): void
@@ -131,15 +136,7 @@ class UserStorageService
             return;
         }
 
-        $owner = $report->attachmentStorageOwner;
-        if (!$owner) {
-            return;
-        }
-
-        $service = $this->createGoogleDriveService($owner);
-        if ($service) {
-            $service->files->delete($report->attachment_path);
-        }
+        $this->deleteFromDrive($report->attachmentStorageOwner, $report->attachment_path);
     }
 
     public function downloadReportAttachment(ProgressReport $report): StreamedResponse
@@ -148,22 +145,12 @@ class UserStorageService
             return Storage::disk('local')->download($report->attachment_path, $report->attachment_original_name);
         }
 
-        $owner = $report->attachmentStorageOwner;
-        abort_unless($owner, 404, 'Attachment storage owner not found.');
-
-        $service = $this->createGoogleDriveService($owner);
-        abort_unless($service, 422, 'Google Drive is not configured for this supervisor.');
-
-        $response = $service->files->get($report->attachment_path, ['alt' => 'media']);
-        $stream = $response->getBody();
-
-        return response()->streamDownload(function () use ($stream) {
-            while (!$stream->eof()) {
-                echo $stream->read(1024 * 8);
-            }
-        }, $report->attachment_original_name, [
-            'Content-Type' => $report->attachment_mime_type ?: 'application/octet-stream',
-        ]);
+        return $this->downloadFromDrive(
+            $report->attachmentStorageOwner,
+            $report->attachment_path,
+            $report->attachment_original_name,
+            $report->attachment_mime_type,
+        );
     }
 
     public function testConnection(User $user): array
@@ -187,7 +174,7 @@ class UserStorageService
         }
 
         try {
-            $service = $this->createGoogleDriveService($user);
+            $service = $this->googleDriveServiceFor($user);
             if (!$service) {
                 return ['success' => false, 'message' => 'Unable to create Google Drive client.'];
             }
@@ -206,64 +193,56 @@ class UserStorageService
         }
     }
 
-    protected function uploadToLocal(UploadedFile $file, Student $student, User $storageOwner): array
+    /**
+     * Stores a file in the owner's Google Drive under ResearchFlow/supervisor-{id}/{student}/... and returns its Drive ID.
+     */
+    public function storeOnDrive(UploadedFile $file, Student $student, User $owner, array $segments): string
     {
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
-        $path = "reports/owner-{$storageOwner->id}/student-{$student->id}/{$filename}";
-        $storedPath = $file->storeAs(dirname($path), basename($path), 'local');
-
-        return [
-            'attachment_original_name' => $file->getClientOriginalName(),
-            'attachment_mime_type' => $file->getMimeType(),
-            'attachment_size' => $file->getSize(),
-            'attachment_disk' => 'local',
-            'attachment_path' => $storedPath,
-            'attachment_storage_owner_id' => $storageOwner->id,
-        ];
-    }
-
-    protected function uploadToGoogleDrive(UploadedFile $file, Student $student, User $storageOwner, UserStorageSetting $profile): array
-    {
-        if (!$this->canUseGoogleDrive($storageOwner)) {
+        $service = $this->googleDriveServiceFor($owner);
+        if (!$service) {
             throw new \RuntimeException('Assigned supervisor has not configured Google Drive yet.');
         }
 
-        $service = $this->createGoogleDriveService($storageOwner);
-        if (!$service) {
-            throw new \RuntimeException('Unable to initialize Google Drive service.');
-        }
-
-        $folderId = $this->ensureGoogleDriveFolder(
+        $folderId = $this->ensureDriveFolder(
             $service,
-            [
-                'ResearchFlow',
-                'supervisor-' . $storageOwner->id,
-                $this->studentFolderName($student),
-                'reports',
-            ],
-            $profile->google_drive_folder_id ?: 'root'
+            ['ResearchFlow', 'supervisor-' . $owner->id, $this->studentFolderName($student), ...$segments],
+            $this->profileFor($owner)->google_drive_folder_id ?: 'root'
         );
 
-        $driveFile = new DriveFile([
+        return $service->files->create(new DriveFile([
             'name' => $file->getClientOriginalName(),
             'parents' => [$folderId],
-        ]);
-
-        $createdFile = $service->files->create($driveFile, [
+        ]), [
             'data' => file_get_contents($file->getRealPath()),
             'mimeType' => $file->getMimeType(),
             'uploadType' => 'multipart',
             'fields' => 'id',
-        ]);
+        ])->id;
+    }
 
-        return [
-            'attachment_original_name' => $file->getClientOriginalName(),
-            'attachment_mime_type' => $file->getMimeType(),
-            'attachment_size' => $file->getSize(),
-            'attachment_disk' => 'google_drive',
-            'attachment_path' => $createdFile->id,
-            'attachment_storage_owner_id' => $storageOwner->id,
-        ];
+    public function deleteFromDrive(?User $owner, string $driveId): void
+    {
+        if ($owner) {
+            $this->googleDriveServiceFor($owner)?->files->delete($driveId);
+        }
+    }
+
+    public function downloadFromDrive(?User $owner, string $driveId, string $name, ?string $mimeType): StreamedResponse
+    {
+        abort_unless($owner, 422, 'Google Drive storage owner not found.');
+
+        $service = $this->googleDriveServiceFor($owner);
+        abort_unless($service, 422, 'Google Drive is not configured for this supervisor.');
+
+        $stream = $service->files->get($driveId, ['alt' => 'media'])->getBody();
+
+        return response()->streamDownload(function () use ($stream) {
+            while (!$stream->eof()) {
+                echo $stream->read(1024 * 8);
+            }
+        }, $name, [
+            'Content-Type' => $mimeType ?: 'application/octet-stream',
+        ]);
     }
 
     protected function studentFolderName(Student $student): string
@@ -274,7 +253,7 @@ class UserStorageService
         return $name !== '' ? $name : 'student-' . $student->id;
     }
 
-    protected function createGoogleDriveService(User $user): ?Drive
+    public function googleDriveServiceFor(User $user): ?Drive
     {
         $profile = $this->profileFor($user);
         if (!$this->canUseGoogleDrive($user)) {
@@ -287,12 +266,7 @@ class UserStorageService
         return new Drive($client);
     }
 
-    public function googleDriveServiceFor(User $user): ?Drive
-    {
-        return $this->createGoogleDriveService($user);
-    }
-
-    protected function ensureGoogleDriveFolder(Drive $service, array $segments, string $rootFolderId): string
+    public function ensureDriveFolder(Drive $service, array $segments, string $rootFolderId = 'root'): string
     {
         $parentId = $rootFolderId;
 
@@ -301,11 +275,6 @@ class UserStorageService
         }
 
         return $parentId;
-    }
-
-    public function ensureDriveFolder(Drive $service, array $segments, string $rootFolderId = 'root'): string
-    {
-        return $this->ensureGoogleDriveFolder($service, $segments, $rootFolderId);
     }
 
     protected function findOrCreateGoogleDriveFolder(Drive $service, string $name, string $parentId): string

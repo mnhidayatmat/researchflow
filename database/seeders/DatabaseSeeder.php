@@ -4,15 +4,13 @@ namespace Database\Seeders;
 
 use App\Models\AiProvider;
 use App\Models\Meeting;
-use App\Models\Milestone;
 use App\Models\Programme;
 use App\Models\ProgressReport;
-use App\Models\Stage;
 use App\Models\Student;
 use App\Models\SystemSetting;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\FileService;
+use App\Services\StorageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -83,6 +81,7 @@ class DatabaseSeeder extends Seeder
         $student1 = Student::create([
             'user_id' => $st1User->id,
             'programme_id' => $msc->id,
+            'student_category' => 'master',
             'supervisor_id' => $sv1->id,
             'cosupervisor_id' => $cosv->id,
             'research_title' => 'Machine Learning Approach for Early Detection of Network Intrusion',
@@ -105,6 +104,7 @@ class DatabaseSeeder extends Seeder
         $student2 = Student::create([
             'user_id' => $st2User->id,
             'programme_id' => $fyp->id,
+            'student_category' => 'fyp',
             'supervisor_id' => $sv2->id,
             'cosupervisor_id' => $cosv->id,
             'research_title' => 'Smart Campus Navigation System Using AR Technology',
@@ -129,12 +129,13 @@ class DatabaseSeeder extends Seeder
         Student::create([
             'user_id' => $st3User->id,
             'programme_id' => $phd->id,
+            'student_category' => 'phd',
             'status' => 'pending',
         ]);
 
-        // ── Create dummy milestones for tasks ──
-        $m1 = Milestone::create(['name' => 'Proposal Approved', 'sort_order' => 0, 'status' => 'completed', 'progress' => 100, 'due_date' => now()->subMonths(4)]);
-        $m2 = Milestone::create(['name' => 'Literature Review', 'sort_order' => 1, 'status' => 'in_progress', 'progress' => 60, 'due_date' => now()->addWeeks(2)]);
+        [$m1, $m2] = $student1->milestones()->take(2)->get();
+        $m1->update(['status' => 'completed', 'completed_at' => now()->subMonths(4)]);
+        $m2->update(['status' => 'in_progress']);
 
         // ── Tasks for student 1 ──
         Task::create(['student_id' => $student1->id, 'milestone_id' => $m1->id, 'assigned_by' => $sv1->id, 'title' => 'Write research proposal', 'status' => 'completed', 'priority' => 'high', 'progress' => 100, 'start_date' => now()->subMonths(5), 'due_date' => now()->subMonths(4), 'completed_at' => now()->subMonths(4), 'sort_order' => 0]);
@@ -145,10 +146,9 @@ class DatabaseSeeder extends Seeder
         Task::create(['student_id' => $student1->id, 'assigned_by' => $sv1->id, 'title' => 'Collect and preprocess dataset', 'status' => 'backlog', 'priority' => 'medium', 'start_date' => now()->addMonths(1), 'due_date' => now()->addMonths(2), 'sort_order' => 5]);
         Task::create(['student_id' => $student1->id, 'milestone_id' => $m2->id, 'assigned_by' => $sv1->id, 'title' => 'Submit literature review for review', 'status' => 'waiting_review', 'priority' => 'high', 'progress' => 90, 'start_date' => now()->subWeeks(1), 'due_date' => now(), 'sort_order' => 6]);
 
-        // ── Milestones for student 2 (Nurul Aisyah) ──
-        $m3 = Milestone::create(['name' => 'Requirements Gathering', 'sort_order' => 0, 'status' => 'completed', 'progress' => 100, 'due_date' => now()->subMonths(1)]);
-        $m4 = Milestone::create(['name' => 'AR Prototype Development', 'sort_order' => 1, 'status' => 'in_progress', 'progress' => 45, 'due_date' => now()->addMonths(2)]);
-        $m5 = Milestone::create(['name' => 'User Testing', 'sort_order' => 2, 'status' => 'planned', 'progress' => 0, 'due_date' => now()->addMonths(4)]);
+        [$m3, $m4, $m5] = $student2->milestones()->take(3)->get();
+        $m3->update(['status' => 'completed', 'completed_at' => now()->subMonth()]);
+        $m4->update(['status' => 'in_progress']);
 
         // ── Tasks for student 2 (Nurul Aisyah) ──
         Task::create(['student_id' => $student2->id, 'milestone_id' => $m3->id, 'assigned_by' => $sv2->id, 'title' => 'Conduct user requirements survey', 'status' => 'completed', 'priority' => 'high', 'progress' => 100, 'start_date' => now()->subMonths(2), 'due_date' => now()->subMonths(1)->addWeeks(1), 'completed_at' => now()->subMonths(1)->addWeeks(1), 'sort_order' => 0]);
@@ -298,8 +298,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // ── Create default folders ──
-        app(FileService::class)->createDefaultFolders($student1);
-        app(FileService::class)->createDefaultFolders($student2);
+        app(StorageService::class)->createDefaultFolders($student1);
+        app(StorageService::class)->createDefaultFolders($student2);
 
         // ── AI Providers ──
         AiProvider::create(['name' => 'OpenAI', 'slug' => 'openai', 'model' => 'gpt-4o-mini', 'is_active' => false]);
@@ -307,7 +307,6 @@ class DatabaseSeeder extends Seeder
         AiProvider::create(['name' => 'Custom (OpenAI Compatible)', 'slug' => 'custom', 'is_active' => false]);
 
         // ── System Settings ──
-        SystemSetting::set('storage_disk', 'local', 'storage');
         SystemSetting::set('report_frequency', 'weekly', 'general');
         SystemSetting::set('app_name', 'ResearchFlow', 'general');
 

@@ -173,7 +173,7 @@ The `TaskPolicy` defines who can review tasks (only supervisors/admins).
 4. **Student routes** - `/student/*` prefix (lines 63-66)
 5. **Shared resource routes** - Policy-based access for tasks, reports, meetings, files (lines 68-109)
 
-**routes/api.php** - API endpoints for frontend (Kanban, Gantt, AI Chat, Notifications)
+JSON endpoints for the frontend live in the `api` prefix group of `routes/web.php` (session auth). There is no `routes/api.php`.
 
 ### Blade Component Structure
 
@@ -210,15 +210,13 @@ resources/views/
 └── {role}/                    # Role-specific views
     ├── dashboard.blade.php
     ├── admin/
-    │   └── settings.blade.php  # Admin settings page
+    │   └── settings/           # ai, users, storage-profile
     ├── student/
-    │   └── workspace.blade.php # Student workspace
+    │   └── dashboard.blade.php
     ├── supervisor/
-    │   └── panel.blade.php     # Supervisor panel
+    │   └── dashboard.blade.php # Needs attention, students, meetings
     └── tasks/
-        ├── kanban.blade.php    # Kanban board view
-        ├── gantt.blade.php     # Gantt chart view
-        └── timeline.blade.php  # Timeline view
+        └── index.blade.php     # List, Board and Timeline tabs
 ```
 
 ### Blade UI System
@@ -227,7 +225,7 @@ See the comprehensive Blade UI documentation below for component usage examples 
 
 ### Design System & Color Palette
 
-The app uses Tailwind CSS via CDN with a custom color palette defined in `layouts/app.blade.php`. The design is inspired by Claude/Notion with a clean, minimal aesthetic.
+The app uses Tailwind CSS 3.4 compiled by Vite. The palette is in `tailwind.config.js` and shared component classes (`.field`, `.seg`, `.press`) are in `resources/css/app.css`. The login and landing pages have their own configs (`tailwind.guest.config.js`, `tailwind.landing.config.js`). Run `npm run build` after adding classes. The design is inspired by Claude/Notion with a clean, minimal aesthetic.
 
 #### Core Colors (Claude-inspired)
 ```
@@ -674,12 +672,6 @@ This application uses a custom Blade UI system with a clean, minimal design simi
 - **Supervisor** (`supervisor/dashboard.blade.php`) - Students list, pending reviews
 - **Student** (`student/dashboard.blade.php`) - Progress, tasks, journey timeline, meetings
 
-## Workspace Templates
-
-- **Student Workspace** (`student/workspace.blade.php`) - Tabbed interface (Overview, Tasks, Timeline, Reports, Meetings, Vault)
-- **Supervisor Panel** (`supervisor/panel.blade.php`) - Student management with pending reviews
-- **Admin Settings** (`admin/settings.blade.php`) - Tabbed settings (General, Storage, AI, Users)
-
 ## Design Principles
 
 1. Use existing components before creating new ones
@@ -724,72 +716,17 @@ This application uses a custom Blade UI system with a clean, minimal design simi
 </div>
 ```
 
-### Frontend Module Architecture
+### Frontend Modules
 
-The application uses modular JavaScript with dynamic imports for task management interfaces.
+Alpine, Axios, SortableJS and Frappe Gantt are bundled by Vite; nothing loads from a CDN. `resources/js/app.js` starts Alpine after inline page scripts have run, and loads the two task modules only on the tasks page.
 
-#### Module Structure (`resources/js/modules/`)
+| Module | Purpose |
+|--------|---------|
+| `modules/api.js` | Axios client for task endpoints |
+| `modules/kanban.js` | Board tab (SortableJS) |
+| `modules/gantt.js` | Timeline tab (Frappe Gantt), including date dragging and PNG/print export |
 
-| Module | Purpose | Library |
-|--------|---------|---------|
-| `api.js` | API client for all backend communication | Axios |
-| `store.js` | Centralized state management with pub/sub pattern | Custom |
-| `kanban.js` | Drag-drop Kanban board interface | SortableJS 1.15.3 |
-| `gantt.js` | Timeline Gantt chart with date editing | Frappe Gantt 0.6.1 |
-| `timeline.js` | Interactive timeline with zoom/pan | vis-timeline 7.7.3 |
-
-#### Usage in Blade Views
-
-```blade
-<!-- Kanban Board -->
-<div x-data="initTaskFlowKanban({ studentId: {{ $student->id }} })" x-init="init()">
-
-<!-- Gantt Chart -->
-<div x-data="ganttChartApp({{ $student->id }})">
-
-<!-- Timeline View -->
-<div x-data="initTaskFlowTimeline({ studentId: {{ $student->id }} })" x-init="init()">
-```
-
-#### API Client (`api.js`)
-
-Provides typed methods for all task operations:
-- `taskApi.getTasks(studentId)` - Fetch all tasks
-- `taskApi.getGanttData(studentId)` - Fetch tasks with dates for timeline
-- `taskApi.updateStatus(taskId, status)` - Update task status
-- `taskApi.updateOrder(tasks)` - Bulk update sort order
-- `taskApi.updateDates(taskId, start, end)` - Update task dates
-- `taskApi.updateProgress(taskId, progress)` - Update progress percentage
-
-#### Task Store (`store.js`)
-
-State management with reactive updates:
-- `taskStore.fetchTasks(studentId)` - Load and cache tasks
-- `taskStore.getTasksByStatus()` - Get grouped tasks for Kanban
-- `taskStore.getTasksWithDates()` - Get dated tasks for Gantt/Timeline
-- `taskStore.subscribe(listener)` - Subscribe to state changes
-
-#### Third-Party Libraries
-
-Libraries load dynamically from CDN:
-```javascript
-// Loaded on demand by respective modules
-https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js
-https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js
-https://cdn.jsdelivr.net/npm/vis-timeline@7.7.3/vis-timeline-graph2d.min.js
-```
-
-#### Build Output
-
-```bash
-npm run build
-# Outputs to public/build/assets/
-# - app-*.js (main entry)
-# - kanban-*.js (SortableJS module)
-# - gantt-*.js (Frappe Gantt module)
-# - timeline-*.js (vis-timeline module)
-# - api-*.js (API client)
-```
+All task views are tabs of `tasks/index.blade.php` (`?tab=kanban`, `?tab=gantt`). `/timeline/{student?}` redirects there.
 
 ### Key Controllers by Role
 
@@ -800,70 +737,14 @@ npm run build
 | Student | DashboardController | `app/Http/Controllers/Student/` |
 | Shared | TaskController, ProgressReportController, MeetingController, FileController, AiChatPageController, AiChatController, AiFeatureController | `app/Http/Controllers/` |
 
-### Settings Architecture
-
-Admin settings are stored in the database via `SystemSetting` model:
-- `storage_disk` - Active storage driver (local, do_spaces, google_drive)
-- `storage.*` - Storage provider credentials (DO Spaces keys, Google Drive OAuth)
-- `ai.*` - AI service configuration (provider, API key, model)
-- Settings are cached for 1 hour (TTL) and accessible via `SystemSetting::get($key)`
-- Admin panel at `/admin/settings/storage` for configuration
-
 ### Storage Architecture
 
-The application supports multiple storage backends through Laravel's filesystem abstraction. The admin storage settings page at `/admin/settings/storage` (`resources/views/admin/settings/storage.blade.php`) has been redesigned to match the compact typography standards found in `resources/views/admin/students/index.blade.php`.
+Uploads go to the Google Drive of the student's supervisor, who connects it at `/supervisor/storage`.
 
-**Available Storage Disks:**
-- `local` - Server's local filesystem at `storage/app/private`
-- `do_spaces` - DigitalOcean Spaces (S3-compatible object storage)
-- `google-drive` - Google Drive API integration with OAuth 2.0
-
-**Storage Services:**
-
-| Service | Location | Purpose |
-|---------|----------|---------|
-| `StorageManager` | `app/Services/Storage/StorageManager.php` | Manages storage configs, builds category-based paths, handles cloud operations |
-| `StorageTestService` | `app/Services/Storage/StorageTestService.php` | Connection testing and storage statistics |
-| `GoogleDriveAdapter` | `app/Services/Storage/GoogleDriveAdapter.php` | Custom Flysystem adapter for Google Drive |
-| `StorageServiceProvider` | `app/Providers/StorageServiceProvider.php` | Dynamic disk registration |
-
-**Storage Configuration:**
-- Disks registered dynamically via `StorageServiceProvider` from database settings
-- Active disk selected via admin UI at `/admin/settings/storage`
-- Connection testing available for cloud providers
-- Storage statistics (file count, total size) displayed in admin
-
-**Category-Based Folders:**
-Files are organized by category for each student:
-- `proposal` - Research proposals
-- `reports` - Progress reports
-- `thesis` - Thesis documents
-- `simulation` - Simulation files
-- `data` - Research data
-- `images` - Images and figures
-- `references` - Reference materials
-
-Path format: `{programme_slug}/{student_id}/{category}`
-
-**Storage Features:**
-- Auto folder creation on student registration
-- File versioning with `parent_file_id` and `is_latest` flag
-- Cloud storage statistics (file count, total size, usage/limit)
-- CDN endpoint support for DO Spaces
-- OAuth 2.0 with refresh token for Google Drive
-- Automatic folder hierarchy creation for Google Drive
-
-**DigitalOcean Spaces Configuration:**
-- Access Key ID & Secret
-- Bucket/Space name
-- Region selection (NYC3, SFO3, AMS3, SGP1, FRA1, BLR1, SYD1)
-- Optional CDN endpoint
-
-**Google Drive Configuration:**
-- OAuth Client ID & Secret
-- Refresh Token (obtained via OAuth Playground)
-- Optional root folder ID for uploads
-- Requires Drive API scope: `https://www.googleapis.com/auth/drive`
+| Service | Purpose |
+|---------|---------|
+| `UserStorageService` | Google OAuth per supervisor and all Drive operations (`storeOnDrive`, `downloadFromDrive`, `deleteFromDrive`), report attachments |
+| `StorageService` | Files, versions and folders in the student's vault |
 
 ### File Versioning
 
@@ -1093,7 +974,7 @@ class MyFeature extends AiFeature
 
 2. Add controller method in `AiFeatureController`
 
-3. Add route in `routes/api.php`
+3. Add route to the `api` prefix group in `routes/web.php`
 
 ### Extending Provider Support
 
@@ -1395,5 +1276,5 @@ Welcome Header (flex row with date + notifications)
 
 - **Admin Dashboard**: `resources/views/admin/dashboard.blade.php`
 - **Admin Controller**: `app/Http/Controllers/Admin/DashboardController.php`
-- **Layout Component**: `resources/views/layouts/app.blade.php`
+- **Layout Component**: `resources/views/components/layouts/app.blade.php`
 ```

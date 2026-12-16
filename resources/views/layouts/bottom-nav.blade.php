@@ -186,7 +186,7 @@
                 $moreMenuItems = match($displayRole) {
                     'admin' => [
                         ['label' => 'Navigation', 'type' => 'header'],
-                        ['route' => 'timeline.index', 'label' => 'Gantt Chart', 'icon' => 'gantt-chart'],
+                        ['route' => 'timeline.index', 'label' => 'Timeline', 'icon' => 'gantt-chart'],
                         ['route' => 'admin.journey-templates.index', 'label' => 'Milestone templates', 'icon' => 'map'],
                         ['label' => 'Settings', 'type' => 'header'],
                         ['route' => 'admin.settings.storage', 'label' => 'Storage', 'icon' => 'hard-drive'],

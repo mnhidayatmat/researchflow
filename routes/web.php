@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Api\AiFeatureController;
 use App\Http\Controllers\Api\TaskApiController;
 use App\Http\Controllers\Api\NotificationApiController;
 use App\Http\Controllers\Auth\LoginController;
@@ -21,7 +22,6 @@ use App\Http\Controllers\Supervisor\GrantController;
 use App\Http\Controllers\Supervisor\GrantDocumentController;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\TaskController;
-use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\AiChatPageController;
 use App\Http\Controllers\LiteratureMatrixController;
 use App\Http\Controllers\UserStorageController;
@@ -207,7 +207,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/ai/upgrade', fn () => view('ai.upgrade'))->name('ai.upgrade');
     Route::middleware('pro')->group(function () {
         Route::get('/ai/chat', [AiChatPageController::class, 'index'])->name('ai.chat');
-        Route::get('/ai/chat/student/{student}', [AiChatPageController::class, 'studentContext'])->name('ai.chat.student');
     });
 
     // User Settings
@@ -224,8 +223,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/tasks/reorder', [TaskApiController::class, 'updateOrder']);
         Route::get('/students/{student}/tasks/gantt', [TaskApiController::class, 'ganttData']);
         Route::put('/tasks/{task}/dates', [TaskApiController::class, 'updateDates']);
-        Route::post('/students/{student}/tasks/activity', [TaskApiController::class, 'storeActivity']);
-        Route::get('/students/{student}/milestones', [TaskApiController::class, 'milestones']);
 
         // AI Chat API (Pro plan only)
         Route::middleware('pro')->group(function () {
@@ -243,9 +240,11 @@ Route::middleware('auth')->group(function () {
             Route::delete('/ai/conversations/{conversation}', [\App\Http\Controllers\Api\AiChatController::class, 'deleteConversation']);
         });
 
-        // Files API
-        Route::get('/students/{student}/files', [\App\Http\Controllers\Api\FileApiController::class, 'index']);
-        Route::post('/students/{student}/files/upload-multiple', [\App\Http\Controllers\Api\FileApiController::class, 'uploadMultiple']);
+        Route::middleware('pro')->group(function () {
+            Route::post('/ai/documents/compare', [AiFeatureController::class, 'compareDocuments']);
+            Route::get('/ai/students/{student}/files/{file}/compare-versions', [AiFeatureController::class, 'compareVersions']);
+            Route::get('/ai/students/{student}/files/{file}/changes-summary', [AiFeatureController::class, 'summarizeFileChanges']);
+        });
 
         // Notifications API
         Route::get('/notifications', [NotificationApiController::class, 'index']);
@@ -253,7 +252,5 @@ Route::middleware('auth')->group(function () {
         Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead']);
     });
 
-    // Global Timeline Overview (all roles)
-    Route::get('/timeline', [TimelineController::class, 'index'])->name('timeline.index');
-    Route::get('/timeline/{student}', [TimelineController::class, 'show'])->name('timeline.show');
+    Route::get('/timeline/{student?}', [TaskController::class, 'timeline'])->name('timeline.index');
 });

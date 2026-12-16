@@ -32,20 +32,21 @@ class TaskController extends Controller
             });
         }
 
-        // Sort
-        $sort = $request->get('sort', 'sort_order');
-        $order = $request->get('order', 'asc');
+        $sort = in_array($request->get('sort'), ['due_date', 'priority', 'created_at'], true) ? $request->get('sort') : 'sort_order';
+        $order = $request->get('order') === 'desc' ? 'desc' : 'asc';
 
         if ($sort === 'priority') {
-            $priorityOrder = $order === 'desc' ? ['urgent', 'high', 'medium', 'low'] : ['low', 'medium', 'high', 'urgent'];
-            $query->orderByRaw('FIELD(priority, \'' . implode('\',\'', $priorityOrder) . '\')');
+            $query->orderByRaw("case priority when 'urgent' then 4 when 'high' then 3 when 'medium' then 2 else 1 end {$order}");
         } else {
             $query->orderBy($sort, $order);
         }
 
         $tasks = $query->paginate(15)->withQueryString();
 
-        return view('tasks.index', compact('student', 'tasks'));
+        $students = $this->effectiveStudentsQuery()->where('status', 'active')->with('user')->get()->sortBy('user.name');
+        $milestones = $student->milestones()->get();
+
+        return view('tasks.index', compact('student', 'tasks', 'students', 'milestones'));
     }
 
     public function kanban(Student $student)
@@ -60,19 +61,15 @@ class TaskController extends Controller
         return redirect()->route('tasks.index', ['student' => $student, 'tab' => 'gantt']);
     }
 
-    public function timelineOverview(Student $student)
+    public function timeline(?Student $student = null)
     {
-        $this->authorize('view', $student);
+        $student ??= $this->effectiveStudentsQuery()->where('status', 'active')->latest()->first();
 
-        $student->load(['user', 'programme']);
+        if (!$student) {
+            return redirect('/')->with('warning', 'There are no active students to show yet.');
+        }
 
-        // Get milestone tasks for timeline
-        $milestoneTasks = $student->tasks()
-            ->where('is_milestone', true)
-            ->orderBy('due_date')
-            ->get();
-
-        return view('tasks.timeline-overview', compact('student', 'milestoneTasks'));
+        return $this->gantt($student);
     }
 
     public function create(Student $student)

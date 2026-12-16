@@ -16,7 +16,7 @@
                 ['route' => 'admin.programmes.index', 'icon' => 'folder', 'label' => 'Programmes'],
                 ['route' => 'admin.journey-templates.index', 'icon' => 'map', 'label' => 'Milestones'],
                 ['route' => 'ai.chat', 'icon' => 'message-circle', 'label' => 'AI Assistant'],
-                ['route' => 'timeline.index', 'icon' => 'gantt-chart', 'label' => 'Gantt Chart'],
+                ['route' => 'timeline.index', 'icon' => 'gantt-chart', 'label' => 'Timeline'],
             ],
             'settings' => [
                 ['route' => 'admin.settings.storage', 'icon' => 'hard-drive', 'label' => 'Storage'],

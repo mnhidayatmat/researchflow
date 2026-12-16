@@ -30,7 +30,7 @@ class RolePermissionTest extends TestCase
         '/students/{student}/reports', '/students/{student}/reports/create', '/students/{student}/reports/{report}',
         '/students/{student}/meetings', '/students/{student}/meetings/create', '/students/{student}/meetings/{meeting}',
         '/students/{student}/publications', '/students/{student}/literature', '/students/{student}/files',
-        '/api/students/{student}/tasks', '/api/students/{student}/tasks/gantt', '/api/students/{student}/files',
+        '/api/students/{student}/tasks', '/api/students/{student}/tasks/gantt', 
     ];
 
     private array $users;

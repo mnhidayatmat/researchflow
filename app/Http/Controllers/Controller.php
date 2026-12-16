@@ -74,4 +74,16 @@ abstract class Controller
 
         return $user->allStudents();
     }
+
+    protected function effectiveStudentsQuery(): Builder
+    {
+        $user = Auth::user();
+        $effectiveRole = $user->role === 'admin' ? session()->get('admin_role_switch', 'admin') : $user->role;
+
+        return match ($effectiveRole) {
+            'admin' => Student::query(),
+            'student' => Student::query()->whereKey($this->effectiveStudentId()),
+            default => $this->effectiveSupervisedStudentsQuery(),
+        };
+    }
 }

@@ -49,13 +49,21 @@
                 {{ $student->user->name }} &middot; <span class="tabular-nums">{{ $tasks->total() }}</span> {{ \Illuminate\Support\Str::plural('task', $tasks->total()) }}
             </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if($students->count() > 1)
+                <label class="sr-only" for="task-student">Student</label>
+                <select id="task-student" class="field min-h-[40px] w-40 sm:w-48" @change="window.location = $event.target.value + (activeTab === 'list' ? '' : '?tab=' + activeTab)">
+                    @foreach($students as $option)
+                        <option value="{{ route('tasks.index', $option) }}" @selected($option->id === $student->id)>{{ $option->user->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             <div class="seg" role="tablist" aria-label="Task views">
                 <button type="button" role="tab" @click="activeTab = 'list'" :aria-selected="activeTab === 'list'" class="press min-h-[36px]">List</button>
                 <button type="button" role="tab" @click="activeTab = 'kanban'" :aria-selected="activeTab === 'kanban'" class="press min-h-[36px]">Board</button>
-                <button type="button" role="tab" @click="activeTab = 'gantt'" :aria-selected="activeTab === 'gantt'" class="press min-h-[36px]">Gantt</button>
+                <button type="button" role="tab" @click="activeTab = 'gantt'" :aria-selected="activeTab === 'gantt'" class="press min-h-[36px]">Timeline</button>
             </div>
-            <a href="{{ route('tasks.create', $student) }}"
+            <a href="{{ route('tasks.create', $student) }}" x-show="activeTab !== 'gantt'"
                class="press inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-amber-700 shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span class="hidden sm:inline">New Task</span>
@@ -264,7 +272,7 @@
                 ];
             @endphp
             <p class="text-xs text-secondary dark:text-dark-secondary mb-3">Drag a card to another column, or use its button to move it forward.{{ $canComplete ? '' : ' Your supervisor marks tasks as completed.' }}</p>
-            <div x-data="initKanbanBoard({ studentId: {{ $student->id }} })" x-init="init()" x-cloak
+            <div x-data="initKanbanBoard({ studentId: {{ $student->id }} })" x-cloak
                  class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory sm:snap-none scrollbar-thin">
                 @foreach($columns as $status => $label)
                     <section class="flex-shrink-0 w-[82vw] max-w-[300px] sm:w-72 snap-start" aria-label="{{ $label }}">
@@ -355,10 +363,10 @@
 
         <!-- Gantt Chart View -->
         <div x-show="activeTab === 'gantt'" class="bg-card dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border overflow-hidden">
-            <div x-data="ganttChartApp({{ $student->id }})" x-init="init()" x-cloak>
+            <div x-data="ganttChartApp({ studentId: {{ $student->id }}, active: activeTab === 'gantt' })" x-cloak>
                 <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border dark:border-dark-border">
                     <div class="flex flex-wrap items-center gap-3">
-                        <div class="seg" role="tablist" aria-label="Gantt scale">
+                        <div class="seg" role="tablist" aria-label="Timeline scale">
                             <button type="button" role="tab" @click="setView('Day')" :aria-selected="viewMode === 'Day'" class="press">Day</button>
                             <button type="button" role="tab" @click="setView('Week')" :aria-selected="viewMode === 'Week'" class="press">Week</button>
                             <button type="button" role="tab" @click="setView('Month')" :aria-selected="viewMode === 'Month'" class="press">Month</button>
@@ -377,6 +385,13 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                             New Task
                         </button>
+                        <div class="relative" x-data="{ open: false }" x-show="tasks.length > 0">
+                            <button type="button" @click="open = !open" :aria-expanded="open" class="press min-h-[36px] px-3.5 text-sm font-medium rounded-xl border border-border dark:border-dark-border text-secondary dark:text-dark-secondary hover:bg-surface dark:hover:bg-dark-surface">Export</button>
+                            <div x-show="open" x-cloak @click.outside="open = false" class="absolute right-0 mt-2 w-40 py-1 bg-card dark:bg-dark-card border border-border dark:border-dark-border rounded-xl shadow-lg z-20">
+                                <button type="button" @click="open = false; exportImage()" class="w-full text-left px-4 py-2.5 text-sm text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Image (PNG)</button>
+                                <button type="button" @click="open = false; exportPdf()" class="w-full text-left px-4 py-2.5 text-sm text-primary dark:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface">Print or PDF</button>
+                            </div>
+                        </div>
                         <button type="button" @click="refresh()" class="press p-2.5 text-secondary dark:text-dark-secondary hover:text-primary dark:hover:text-dark-primary hover:bg-surface dark:hover:bg-dark-surface rounded-xl" title="Refresh" aria-label="Refresh">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -393,22 +408,15 @@
                             </svg>
                         </div>
                     </div>
-                    <p class="text-sm text-secondary dark:text-dark-secondary mt-4">Loading Gantt Chart...</p>
+                    <p class="text-sm text-secondary dark:text-dark-secondary mt-4">Loading timeline...</p>
                 </div>
 
                 <div x-show="!loading" class="gantt-split-layout">
-                    <div class="flex border-b border-border dark:border-dark-border bg-surface/60 dark:bg-dark-surface">
-                        <div class="flex-shrink-0 w-[200px] sm:w-[260px] px-4 py-2.5 border-r border-border dark:border-dark-border">
-                            <span class="text-xs font-medium text-secondary dark:text-dark-secondary">Task</span>
-                        </div>
-                        <div class="flex-1 px-4 py-2.5">
-                            <span class="text-xs font-medium text-secondary dark:text-dark-secondary">Timeline</span>
-                        </div>
-                    </div>
-
                     <div class="flex" style="max-height: 560px;">
-                        <div class="gantt-task-list flex-shrink-0 w-[200px] sm:w-[260px] border-r border-border dark:border-dark-border bg-card dark:bg-dark-card overflow-y-auto">
-                            <template x-if="tasks.length === 0">
+                        <div class="gantt-task-list flex-shrink-0 w-[150px] sm:w-[260px] border-r border-border dark:border-dark-border bg-card dark:bg-dark-card overflow-y-auto">
+                            <div x-show="tasks.length > 0" class="h-[62px] flex items-end px-4 pb-2.5 text-xs font-medium text-secondary dark:text-dark-secondary border-b border-border-light dark:border-dark-border">Task</div>
+                            <p x-show="loadError" x-cloak class="px-4 py-4 text-sm text-danger">The timeline could not be loaded. Use the refresh button to try again.</p>
+                            <template x-if="tasks.length === 0 && !loadError">
                                 <div class="flex flex-col items-center justify-center py-16 text-center px-4">
                                     <h3 class="text-sm font-semibold text-primary dark:text-dark-primary mb-1">Nothing scheduled yet</h3>
                                     <p class="text-xs text-secondary dark:text-dark-secondary mb-4">Add a task with a start and due date to see it here.</p>
@@ -421,21 +429,20 @@
 
                             <template x-for="task in tasks" :key="task.id">
                                 <a :href="`/students/${studentId}/tasks/${task.task_id}`"
-                                   class="gantt-task-row flex items-center gap-3 px-4 py-3 hover:bg-surface dark:hover:bg-dark-surface transition-colors border-b border-border-light dark:border-dark-border"
-                                   style="min-height: 56px;">
+                                   class="gantt-task-row flex items-center gap-3 px-4 h-14 hover:bg-surface dark:hover:bg-dark-surface transition-colors border-b border-border-light dark:border-dark-border">
                                     <span class="flex-shrink-0 w-2 h-2 rounded-full"
                                           :style="`background-color: ${statusColors[task.status] || '#9CA3AF'}`"></span>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-primary dark:text-dark-primary truncate" x-text="task.name"></p>
-                                        <p class="text-xs text-secondary dark:text-dark-secondary" x-text="formatDateRange(task.start, task.end)"></p>
+                                        <p class="text-xs text-secondary dark:text-dark-secondary truncate" x-text="formatDateRange(task.start, task.end)"></p>
                                     </div>
-                                    <span class="text-xs font-semibold tabular-nums text-secondary dark:text-dark-secondary" x-text="`${task.progress || 0}%`"></span>
+                                    <span class="hidden sm:inline text-xs font-semibold tabular-nums text-secondary dark:text-dark-secondary" x-text="`${task.progress || 0}%`"></span>
                                 </a>
                             </template>
                         </div>
 
                         <div class="gantt-timeline flex-1 overflow-auto bg-card dark:bg-dark-card">
-                            <div id="gantt-chart-container" class="min-w-[1100px]" style="min-height: 400px; cursor: crosshair;" @click="handleTimelineClick"></div>
+                            <div id="gantt-chart-container" class="cursor-crosshair" @click="handleTimelineClick"></div>
                         </div>
                     </div>
                 </div>
@@ -540,18 +547,6 @@
             </div>
         </div>
 
-            @push('styles')
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.css">
-            <style>
-                .gantt-task-list::-webkit-scrollbar { width: 6px; }
-                .gantt-task-list::-webkit-scrollbar-track { background: transparent; }
-                .gantt-task-list::-webkit-scrollbar-thumb { background-color: #E5E5E4; border-radius: 9999px; }
-                .gantt-timeline::-webkit-scrollbar { width: 8px; height: 8px; }
-                .gantt-timeline::-webkit-scrollbar-track { background: #FAFAF9; }
-                .gantt-timeline::-webkit-scrollbar-thumb { background-color: #D6D3D1; border-radius: 9999px; }
-                .gantt-task-row.active { background: rgba(217, 119, 6, 0.08); }
-            </style>
-            @endpush
         </div>
 
     @push('scripts')
@@ -611,329 +606,6 @@
                             this.saving = false;
                         }
                     },
-                };
-            };
-
-        // Gantt Chart Component for index page
-            window.ganttChartApp = function(studentId) {
-                return {
-                    loading: true,
-                    tasks: [],
-                    ganttInstance: null,
-                    studentId: studentId,
-                    viewMode: 'Month',
-                    taskStats: { total: 0, completed: 0, inProgress: 0 },
-                    statusColors: {
-                        'planned': '#3B82F6',
-                        'in_progress': '#F59E0B',
-                        'waiting_review': '#F97316',
-                        'revision': '#8B5CF6',
-                        'completed': '#10B981'
-                    },
-                    priorityOptions: [
-                        { value: 'low',    label: 'Low',    text: '' },
-                        { value: 'medium', label: 'Medium', text: '!text-info' },
-                        { value: 'high',   label: 'High',   text: '!text-warning' },
-                        { value: 'urgent', label: 'Urgent', text: '!text-danger' },
-                    ],
-                    datePresets: [
-                        { label: 'Tomorrow',     days: 1 },
-                        { label: 'Next week',    days: 7 },
-                        { label: 'In 2 weeks',   days: 14 },
-                        { label: 'In 1 month',   days: 30 },
-                        { label: 'End of month', endOfMonth: true },
-                    ],
-                    showTaskModal: false,
-                    taskSubmitting: false,
-                    taskError: '',
-                    newTask: {
-                        title: '',
-                        start_date: '',
-                        due_date: '',
-                        priority: 'medium',
-                        status: 'planned',
-                        description: '',
-                        milestone_id: ''
-                    },
-
-                    init() {
-                        this.loadGanttLibrary().then(() => {
-                            return this.loadTasks();
-                        }).then(() => {
-                            this.loading = false;
-                            this.$nextTick(() => {
-                                this.renderGantt();
-                            });
-                        }).catch((error) => {
-                            console.error('Gantt init failed:', error);
-                            this.loading = false;
-                        });
-                    },
-
-                    loadGanttLibrary() {
-                        return new Promise((resolve, reject) => {
-                            if (typeof Gantt !== 'undefined') {
-                                resolve();
-                                return;
-                            }
-                            const script = document.createElement('script');
-                            script.src = 'https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js';
-                            script.onload = resolve;
-                            script.onerror = reject;
-                            document.head.appendChild(script);
-                        });
-                    },
-
-                    async loadTasks() {
-                        const response = await axios.get('/api/students/' + this.studentId + '/tasks/gantt');
-                        this.tasks = response.data.sort((a, b) => {
-                            if (a.start !== b.start) return new Date(a.start) - new Date(b.start);
-                            return a.name.localeCompare(b.name);
-                        });
-                        this.taskStats = {
-                            total: this.tasks.length,
-                            completed: this.tasks.filter(t => t.progress === 100).length,
-                            inProgress: this.tasks.filter(t => t.progress > 0 && t.progress < 100).length
-                        };
-                    },
-
-                    renderGantt() {
-                        const container = document.getElementById('gantt-chart-container');
-                        if (!container) return;
-
-                        container.innerHTML = '';
-
-                        if (this.tasks.length === 0) return;
-
-                        this.ganttInstance = new Gantt(container, this.tasks, {
-                            view_mode: this.viewMode,
-                            date_format: 'YYYY-MM-DD',
-                            header_height: 48,
-                            bar_height: 28,
-                            bar_corner_radius: 4,
-                            padding: 14,
-                            on_date_change: (task, start, end) => this.handleDateChange(task, start, end),
-                            on_progress_change: (task, progress) => this.handleProgressChange(task, progress),
-                            on_click: (task) => {
-                                const taskId = task.id ? task.id.replace('task-', '') : task.task_id;
-                                if (taskId) {
-                                    window.location.href = '/students/' + this.studentId + '/tasks/' + taskId;
-                                }
-                            }
-                        });
-
-                        this.applyCustomStyles();
-                        this.$nextTick(() => this.initScrollSync());
-                    },
-
-                    handleDateChange(task, start, end) {
-                        const startDate = start.toISOString().split('T')[0];
-                        const dueDate = end.toISOString().split('T')[0];
-                        const taskId = task.id.replace('task-', '');
-                        axios.put('/api/tasks/' + taskId + '/dates', { start_date: startDate, due_date: dueDate })
-                            .then(() => console.log('Dates updated'));
-                    },
-
-                    handleProgressChange(task, progress) {
-                        const taskId = task.id.replace('task-', '');
-                        axios.put('/api/tasks/' + taskId + '/progress', { progress })
-                            .then(() => console.log('Progress updated'));
-                    },
-
-                    setView(mode) {
-                        this.viewMode = mode;
-                        if (this.ganttInstance) {
-                            this.ganttInstance.change_view_mode(mode);
-                        }
-                    },
-
-                    initScrollSync() {
-                        const taskList = document.querySelector('.gantt-task-list');
-                        const timeline = document.querySelector('.gantt-timeline');
-
-                        if (!taskList || !timeline || taskList.dataset.scrollBound === 'true') {
-                            return;
-                        }
-
-                        let syncing = false;
-
-                        taskList.addEventListener('scroll', () => {
-                            if (syncing) return;
-                            syncing = true;
-                            timeline.scrollTop = taskList.scrollTop;
-                            requestAnimationFrame(() => { syncing = false; });
-                        });
-
-                        timeline.addEventListener('scroll', () => {
-                            if (syncing) return;
-                            syncing = true;
-                            taskList.scrollTop = timeline.scrollTop;
-                            requestAnimationFrame(() => { syncing = false; });
-                        });
-
-                        taskList.dataset.scrollBound = 'true';
-                    },
-
-                    applyCustomStyles() {
-                        const styleId = 'gantt-custom-styles';
-                        let styleEl = document.getElementById(styleId);
-
-                        if (!styleEl) {
-                            styleEl = document.createElement('style');
-                            styleEl.id = styleId;
-                            document.head.appendChild(styleEl);
-                        }
-
-                        styleEl.textContent =
-                            '.gantt .bar { fill: #D97706; cursor: pointer; transition: fill 0.2s, filter 0.2s; }' +
-                            '.gantt .bar:hover { filter: brightness(1.08); }' +
-                            '.gantt-completed .bar { fill: #10B981; }' +
-                            '.gantt-in-progress .bar { fill: #F59E0B; }' +
-                            '.gantt-waiting-review .bar { fill: #F97316; }' +
-                            '.gantt-revision .bar { fill: #8B5CF6; }' +
-                            '.gantt-planned .bar { fill: #3B82F6; }' +
-                            '.gantt .bar-label { display: none; }' +
-                            '.gantt .grid-header { fill: #FAFAF9; stroke: #E5E5E4; }' +
-                            '.gantt .grid-row { fill: transparent; }' +
-                            '.gantt .grid-text { fill: #57534E; font-size: 11px; font-weight: 600; }' +
-                            '.gantt .tick { stroke: #E7E5E4; }' +
-                            '.dark .gantt .grid-header { fill: #1C1C1E; stroke: #2C2C2E; }' +
-                            '.dark .gantt .grid-text, .dark .gantt .upper-text, .dark .gantt .lower-text { fill: #86868B; }' +
-                            '.dark .gantt .tick, .dark .gantt .row-line { stroke: #2C2C2E; }' +
-                            '.dark .gantt .today-highlight { fill: rgba(255,159,10,0.12); }';
-                    },
-
-                    formatDateRange(start, end) {
-                        const startDate = new Date(start);
-                        const endDate = new Date(end);
-
-                        if (startDate.getMonth() === endDate.getMonth() && startDate.getFullYear() === endDate.getFullYear()) {
-                            return startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' - ' + endDate.getDate();
-                        }
-
-                        return startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' - ' +
-                            endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                    },
-
-                    refresh() {
-                        this.loadTasks().then(() => this.$nextTick(() => this.renderGantt()));
-                    },
-
-                    applyDuePreset(preset) {
-                        const fmt = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
-                        const now = new Date();
-                        const target = preset.endOfMonth
-                            ? new Date(now.getFullYear(), now.getMonth() + 1, 0)
-                            : new Date(now.getFullYear(), now.getMonth(), now.getDate() + (preset.days || 0));
-                        if (!this.newTask.start_date) this.newTask.start_date = fmt(now);
-                        this.newTask.due_date = fmt(target);
-                    },
-
-                    // Task Modal Functions
-                    openTaskModal(preselectedDate = null) {
-                        this.showTaskModal = true;
-                        this.taskError = '';
-
-                        if (preselectedDate) {
-                            this.newTask.start_date = preselectedDate;
-                            this.newTask.due_date = preselectedDate;
-                        } else {
-                            // Default to today and 7 days from now
-                            const today = new Date().toISOString().split('T')[0];
-                            const nextWeek = new Date();
-                            nextWeek.setDate(nextWeek.getDate() + 7);
-                            this.newTask.start_date = today;
-                            this.newTask.due_date = nextWeek.toISOString().split('T')[0];
-                        }
-
-                        // Focus on name field after modal opens
-                        this.$nextTick(() => {
-                            document.querySelector('input[name="title"]')?.focus();
-                        });
-                    },
-
-                    closeTaskModal() {
-                        this.showTaskModal = false;
-                        this.taskError = '';
-                        this.resetTaskForm();
-                    },
-
-                    resetTaskForm() {
-                        this.newTask = {
-                            title: '',
-                            start_date: '',
-                            due_date: '',
-                            priority: 'medium',
-                            status: 'planned',
-                            description: '',
-                            milestone_id: ''
-                        };
-                    },
-
-                    async createTask() {
-                        this.taskSubmitting = true;
-                        this.taskError = '';
-
-                        try {
-                            const response = await axios.post('/students/' + this.studentId + '/tasks', this.newTask);
-
-                            // Show notification
-                            const notification = document.createElement('div');
-                            notification.className = 'fixed bottom-4 right-4 px-4 py-3 rounded-xl shadow-lg text-sm font-medium z-50 flex items-center gap-2 bg-success text-white';
-                            notification.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Task created successfully!';
-                            document.body.appendChild(notification);
-                            setTimeout(() => notification.remove(), 3000);
-
-                            this.closeTaskModal();
-
-                            // Reload tasks and re-render
-                            await this.loadTasks();
-                            this.renderGantt();
-                        } catch (error) {
-                            console.error('Task creation failed:', error);
-                            this.taskError = error.response?.data?.message || 'Failed to create task. Please try again.';
-                        } finally {
-                            this.taskSubmitting = false;
-                        }
-                    },
-
-                    // Handle click on timeline to create task
-                    handleTimelineClick(event) {
-                        // Check if click was on a task bar or empty space
-                        const target = event.target;
-                        if (target.closest('.bar-wrapper') || target.closest('.bar')) {
-                            return; // Don't trigger if clicking on a task
-                        }
-
-                        // Get the clicked date from the Gantt chart
-                        const container = document.getElementById('gantt-chart-container');
-                        if (!container || !this.ganttInstance) return;
-
-                        // Calculate the date from click position
-                        const rect = container.getBoundingClientRect();
-                        const clickX = event.clientX - rect.left + document.querySelector('.gantt-timeline')?.scrollLeft || 0;
-
-                        // Estimate date from position (this is approximate)
-                        const daysInView = this.getDaysInView();
-                        const startDate = new Date(this.ganttInstance.gantt_start);
-                        const dayWidth = rect.width / daysInView;
-                        const dayOffset = Math.floor(clickX / dayWidth);
-
-                        const clickedDate = new Date(startDate);
-                        clickedDate.setDate(startDate.getDate() + dayOffset);
-
-                        const dateStr = clickedDate.toISOString().split('T')[0];
-
-                        // Open modal with pre-selected date
-                        this.openTaskModal(dateStr);
-                    },
-
-                    getDaysInView() {
-                        const start = new Date(this.ganttInstance.gantt_start);
-                        const end = new Date(this.ganttInstance.gantt_end);
-                        const diffTime = Math.abs(end - start);
-                        return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-                    }
                 };
             };
         });

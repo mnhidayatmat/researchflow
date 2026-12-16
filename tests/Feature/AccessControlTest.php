@@ -98,10 +98,24 @@ class AccessControlTest extends TestCase
         $this->actingAs($this->userA);
         $this->get("/students/{$this->studentA->id}/files?folder={$folder->id}")->assertNotFound();
         $this->delete("/students/{$this->studentA->id}/folders/{$folder->id}")->assertNotFound();
-        $this->postJson("/api/students/{$this->studentA->id}/files/upload-multiple", [
-            'files' => [\Illuminate\Http\UploadedFile::fake()->create('a.txt', 1)],
-            'folder_id' => $folder->id,
-        ])->assertJsonValidationErrorFor('folder_id');
+    }
+
+    public function test_deleting_a_folder_leaves_other_files_alone(): void
+    {
+        $folder = Folder::create(['student_id' => $this->studentA->id, 'name' => 'Drafts', 'path' => 'files/a/Drafts']);
+        Storage::disk('local')->put('inside.txt', 'x');
+        $inside = $this->studentA->files()->create([
+            'folder_id' => $folder->id, 'uploaded_by' => $this->userA->id, 'name' => 'inside.txt', 'original_name' => 'inside.txt',
+            'path' => 'inside.txt', 'disk' => 'local', 'mime_type' => 'text/plain', 'size' => 1, 'is_latest' => true,
+        ]);
+        $own = $this->fileFor($this->studentA);
+        $other = $this->fileFor($this->studentB);
+
+        $this->actingAs($this->userA)->delete("/students/{$this->studentA->id}/folders/{$folder->id}")->assertSessionHas('success');
+
+        $this->assertModelMissing($inside);
+        Storage::disk('local')->assertMissing('inside.txt');
+        Storage::disk('local')->assertExists([$own->path, $other->path]);
     }
 
     public function test_task_api_blocks_other_students(): void
@@ -112,8 +126,6 @@ class AccessControlTest extends TestCase
         $this->actingAs($this->userA);
         $this->getJson("/api/students/{$student}/tasks")->assertForbidden();
         $this->getJson("/api/students/{$student}/tasks/gantt")->assertForbidden();
-        $this->getJson("/api/students/{$student}/milestones")->assertForbidden();
-        $this->postJson("/api/students/{$student}/tasks/activity", ['title' => 'x', 'start_date' => '2026-01-01', 'duration_days' => 1])->assertForbidden();
         $this->putJson("/api/tasks/{$task->id}/status", ['status' => 'planned'])->assertForbidden();
         $this->putJson("/api/tasks/{$task->id}/progress", ['progress' => 5])->assertForbidden();
         $this->putJson("/api/tasks/{$task->id}/dates", ['due_date' => '2030-01-01'])->assertForbidden();

@@ -7,7 +7,7 @@ use App\Models\Programme;
 use App\Models\Student;
 use App\Models\User;
 use App\Http\Controllers\Auth\EmailVerificationController;
-use App\Services\FileService;
+use App\Services\StorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -34,7 +34,7 @@ class StudentManagementController extends Controller
         return view('admin.students.create', compact('programmes', 'supervisors'));
     }
 
-    public function store(Request $request, FileService $fileService, EmailVerificationController $emailVerification)
+    public function store(Request $request, StorageService $storage, EmailVerificationController $emailVerification)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -72,7 +72,7 @@ class StudentManagementController extends Controller
             'status' => 'active',
         ]);
 
-        $fileService->createDefaultFolders($student);
+        $storage->createDefaultFolders($student);
 
         try {
             $emailVerification->sendVerificationEmail($user);
@@ -131,7 +131,7 @@ class StudentManagementController extends Controller
         $student->update(['status' => 'active']);
         $student->user->update(['status' => 'active']);
 
-        app(FileService::class)->createDefaultFolders($student);
+        app(StorageService::class)->createDefaultFolders($student);
 
         return back()->with('success', 'Student approved.');
     }

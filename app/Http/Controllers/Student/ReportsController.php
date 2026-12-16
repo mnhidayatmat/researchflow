@@ -10,7 +10,7 @@ class ReportsController extends Controller
 {
     public function index(): View
     {
-        $student = auth()->user()->student;
+        $student = $this->effectiveStudent();
 
         if (!$student) {
             abort(403, 'Student profile not found.');

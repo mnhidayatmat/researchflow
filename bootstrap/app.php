@@ -14,12 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
-            'audit' => \App\Http\Middleware\AuditActivity::class,
             'pro' => \App\Http\Middleware\RequireProPlan::class,
         ]);
 
-        $middleware->web(append: [\App\Http\Middleware\EnsureBelongsToStudent::class]);
-        $middleware->api(append: [\App\Http\Middleware\EnsureBelongsToStudent::class]);
+        $middleware->web(append: [\App\Http\Middleware\EnsureBelongsToStudent::class, \App\Http\Middleware\AuditActivity::class]);
+        $middleware->api(append: [\App\Http\Middleware\EnsureBelongsToStudent::class, \App\Http\Middleware\AuditActivity::class]);
 
         // Enable session authentication for API routes
         $middleware->api(prepend: [

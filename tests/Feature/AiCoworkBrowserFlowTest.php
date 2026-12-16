@@ -16,7 +16,7 @@ class AiCoworkBrowserFlowTest extends TestCase
 
     public function test_browser_cowork_plan_and_complete_flow(): void
     {
-        $user = User::factory()->create(['role' => 'student']);
+        $user = User::factory()->create(['role' => 'student', 'plan' => 'pro']);
         $project = AiProject::create([
             'user_id' => $user->id,
             'name' => 'Browser Cowork',
